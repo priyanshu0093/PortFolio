@@ -220,9 +220,15 @@ export default function Projects() {
                     alt={currentProject.title}
                     fill
                     sizes="(max-width: 1024px) 100vw, 40vw"
-                    className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
+                    className={`${
+                      currentProject.imageFit === "contain"
+                        ? "object-contain p-4 sm:p-6"
+                        : "object-cover"
+                    } group-hover:scale-105 transition-transform duration-700 ease-out`}
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-[#08090A]/80 via-transparent to-transparent pointer-events-none" />
+                  {currentProject.imageFit !== "contain" && (
+                    <div className="absolute inset-0 bg-gradient-to-t from-[#08090A]/80 via-transparent to-transparent pointer-events-none" />
+                  )}
 
                   {currentProject.metrics && (
                     <div className="absolute bottom-3 left-3 right-3 sm:bottom-4 sm:left-4 sm:right-4 p-2.5 sm:p-3 rounded-xl bg-[#08090A]/90 backdrop-blur-md border border-[#2f2c29] flex items-center justify-between">
