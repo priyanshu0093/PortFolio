@@ -12,6 +12,23 @@
 
 :root {
   --font-accent: 'Swanky and Moo Moo', cursive;
+  --background: 210 11% 4%;
+  --foreground: 37 31% 77%;
+  --card: 215 52% 10%;
+  --card-foreground: 37 31% 77%;
+  --primary: 13 76% 65%;
+  --primary-foreground: 210 11% 4%;
+  --secondary: 214 47% 15%;
+  --secondary-foreground: 37 31% 77%;
+  --muted: 215 52% 10%;
+  --muted-foreground: 37 18% 66%;
+  --accent: 214 47% 15%;
+  --accent-foreground: 37 31% 77%;
+  --destructive: 0 72% 51%;
+  --destructive-foreground: 0 0% 98%;
+  --border: 30 7% 17%;
+  --input: 30 7% 17%;
+  --ring: 13 76% 65%;
   --color-sand: #d6c8b2;
   --color-muted-beige: #b7ab98;
   --color-coral-red: #e97f61;
@@ -19,6 +36,12 @@
   --color-navy-bg: #142337;
   --color-deep-navy: #0c1726;
   --color-night-black: #08090a;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
 }
 
 html {

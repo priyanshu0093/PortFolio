@@ -2,8 +2,9 @@
 
 import Image from "next/image";
 import { motion } from "framer-motion";
-import { ArrowUpRight, Github, ExternalLink, Flame, Trophy, Clock } from "lucide-react";
+import { Flame, Trophy, Clock } from "lucide-react";
 import { fadeIn } from "@/lib/animations";
+import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 
 interface HackathonProject {
   id: string;
@@ -179,26 +180,19 @@ export default function Hackathon() {
                     </div>
 
                     <div className="flex flex-wrap items-center gap-3 shrink-0 pt-2 sm:pt-0">
-                      <a
+                      <InteractiveHoverLink
                         href={project.liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-4 sm:px-5 py-2 rounded-full bg-coralRed text-[#08090A] hover:bg-white transition-all font-medium text-xs tracking-wider uppercase shadow-lg shadow-coralRed/20 active:scale-95"
-                      >
-                        <ExternalLink className="size-3.5" />
-                        <span>Live Demo</span>
-                        <ArrowUpRight className="size-3.5" />
-                      </a>
+                        text="Live Demo"
+                      />
 
-                      <a
+                      <InteractiveHoverLink
                         href={project.githubUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 px-3.5 sm:px-4 py-2 rounded-full bg-[#08090A] border border-[#2f2c29] text-sand hover:text-coralRed hover:border-coralRed/40 transition-colors text-xs tracking-wider uppercase font-medium"
-                      >
-                        <Github className="size-3.5" />
-                        <span>Repo</span>
-                      </a>
+                        text="Source"
+                      />
                     </div>
                   </div>
                 </div>

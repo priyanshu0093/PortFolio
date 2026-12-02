@@ -3,7 +3,8 @@
 import { motion } from "framer-motion";
 import { EXPERIENCES } from "@/data/portfolio";
 import { fadeIn } from "@/lib/animations";
-import { Briefcase, ArrowUpRight, ExternalLink } from "lucide-react";
+import { Briefcase } from "lucide-react";
+import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 
 export default function Experience() {
   return (
@@ -77,16 +78,12 @@ export default function Experience() {
                       {exp.stack}
                     </span>
                     {exp.liveUrl && (
-                      <a
+                      <InteractiveHoverLink
                         href={exp.liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-mono uppercase tracking-wider bg-coralRed text-[#08090A] hover:bg-white transition-all font-medium shadow-sm active:scale-95"
-                      >
-                        <ExternalLink className="size-3" />
-                        <span>Live SaaS</span>
-                        <ArrowUpRight className="size-3" />
-                      </a>
+                        text="Live SaaS"
+                      />
                     )}
                   </div>
                 </div>

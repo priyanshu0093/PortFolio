@@ -3,7 +3,8 @@
 import { motion } from "framer-motion";
 import { PERSONAL_INFO } from "@/data/portfolio";
 import { fadeIn } from "@/lib/animations";
-import { ArrowUpRight, Mail, Phone, MapPin, Github, Linkedin, FileText } from "lucide-react";
+import { ArrowUpRight, Mail, Phone, MapPin, Github, Linkedin } from "lucide-react";
+import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
 
 export default function Contact() {
   return (
@@ -134,15 +135,12 @@ export default function Contact() {
             </div>
           </div>
 
-          <a
+          <InteractiveHoverLink
             href="/resume.pdf"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-full bg-sand text-[#08090A] font-medium text-xs tracking-wider uppercase hover:bg-white transition-colors active:scale-95"
-          >
-            <FileText className="size-3.5" />
-            <span>Download Resume PDF</span>
-          </a>
+            text="Resume PDF"
+          />
         </div>
       </div>
     </section>
