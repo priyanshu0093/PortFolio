@@ -24,14 +24,14 @@ function getButtonClasses(className?: string) {
 function InteractiveHoverButtonInner({ text }: { text: string }) {
   return (
     <>
-      <span className="relative z-10 inline-block translate-x-1.5 whitespace-nowrap transition-all duration-300 group-hover:translate-x-12 group-hover:opacity-0">
+      <span className="relative z-10 inline-block translate-x-1.5 whitespace-nowrap transition-all duration-200 group-hover:translate-x-12 group-hover:opacity-0">
         {text}
       </span>
-      <div className="absolute inset-0 z-10 flex translate-x-12 items-center justify-center gap-2 whitespace-nowrap text-primary-foreground opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
+      <div className="absolute inset-0 z-10 flex translate-x-12 items-center justify-center gap-2 whitespace-nowrap text-primary-foreground opacity-0 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100">
         <span>{text}</span>
         <ArrowRight className="size-3.5 shrink-0" />
       </div>
-      <div className="pointer-events-none absolute left-3.5 top-[calc(50%-4px)] h-2 w-2 scale-[1] rounded-full bg-primary transition-all duration-300 group-hover:left-0 group-hover:top-0 group-hover:h-full group-hover:w-full group-hover:scale-[1.8]" />
+      <div className="pointer-events-none absolute left-3.5 top-[calc(50%-4px)] h-2 w-2 scale-[1] rounded-full bg-primary transition-all duration-200 group-hover:left-0 group-hover:top-0 group-hover:h-full group-hover:w-full group-hover:scale-[1.8]" />
     </>
   );
 }

@@ -22,7 +22,7 @@ export default function Hero() {
     <section
       ref={containerRef}
       id="hero"
-      className="relative min-h-[100svh] w-full max-w-full flex flex-col justify-between overflow-x-hidden bg-[#08090A]"
+      className="relative min-h-[100svh] w-full max-w-full flex flex-col justify-between overflow-x-clip bg-[#08090A]"
     >
       {/* Background Image Container with Cinematic Parallax */}
       <motion.div
@@ -54,9 +54,9 @@ export default function Hero() {
         <div className="flex flex-col max-w-xl w-full text-left pointer-events-auto">
           {/* Greeting: "Hello, I'm" */}
           <motion.p
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.4, delay: 0.04, ease: [0.16, 1, 0.3, 1] }}
             className="font-accent text-xl sm:text-2xl md:text-3xl text-sand font-normal leading-tight tracking-normal drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]"
           >
             Hello, I&apos;m
@@ -64,9 +64,9 @@ export default function Hero() {
 
           {/* Main Name Heading: "Priyanshu" */}
           <motion.h1
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 14 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.9, delay: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.45, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
             className="font-accent text-[2.75rem] min-[360px]:text-[3.25rem] min-[400px]:text-6xl sm:text-8xl md:text-9xl lg:text-[10rem] text-sand font-normal leading-[0.92] tracking-normal my-1 sm:my-2 select-none drop-shadow-[0_4px_16px_rgba(0,0,0,0.9)] max-w-full"
           >
             {PERSONAL_INFO.name}
@@ -74,9 +74,9 @@ export default function Hero() {
 
           {/* Description lines */}
           <motion.div
-            initial={{ opacity: 0, y: 15 }}
+            initial={{ opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.55, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.4, delay: 0.16, ease: [0.16, 1, 0.3, 1] }}
             className="mt-2 sm:mt-4 space-y-1.5 max-w-full"
           >
             <p className="font-accent text-base min-[360px]:text-lg sm:text-2xl md:text-3xl text-sand font-normal leading-snug drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
@@ -91,7 +91,7 @@ export default function Hero() {
           <motion.div
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.7, delay: 0.75, ease: [0.16, 1, 0.3, 1] }}
+            transition={{ duration: 0.35, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="mt-4 sm:mt-6 flex items-center gap-2.5 drop-shadow-md max-w-full"
           >
             <span className="inline-block size-2 rounded-full bg-coralRed animate-pulse shadow-[0_0_8px_#e97f61] shrink-0" />

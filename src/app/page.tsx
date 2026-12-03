@@ -10,6 +10,7 @@ import Education from "@/components/Education";
 import Contact from "@/components/Contact";
 import Footer from "@/components/Footer";
 import ScrollProgress from "@/components/ScrollProgress";
+import { BackgroundPaths } from "@/components/ui/background-paths";
 
 export default function Home() {
   return (
@@ -24,8 +25,14 @@ export default function Home() {
       <Skills />
       <Experience />
       <Education />
-      <Contact />
-      <Footer />
+      <BackgroundPaths
+        backgroundOnly
+        className="bg-[#08090A] border-t border-[#2f2c29]/40"
+        pathClassName="text-[#d6c8b2]"
+      >
+        <Contact />
+        <Footer />
+      </BackgroundPaths>
     </main>
   );
 }

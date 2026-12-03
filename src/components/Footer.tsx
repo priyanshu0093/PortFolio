@@ -4,7 +4,7 @@ export default function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="w-full bg-[#08090A] border-t border-[#2f2c29]/50 py-10 sm:py-12 text-mutedBeige">
+    <footer className="w-full bg-transparent border-t border-[#2f2c29]/45 py-9 sm:py-11 text-mutedBeige">
       <div className="site-container flex flex-col md:flex-row md:items-center justify-between gap-6">
         <div>
           <span className="font-accent text-2xl text-sand block">

@@ -1,108 +1,136 @@
 "use client";
 
+import Link from "next/link";
 import { motion } from "framer-motion";
 import { EXPERIENCES } from "@/data/portfolio";
 import { fadeIn } from "@/lib/animations";
-import { Briefcase } from "lucide-react";
-import { InteractiveHoverLink } from "@/components/ui/interactive-hover-button";
+import { ArrowUpRight, Briefcase, Building2 } from "lucide-react";
+import { GlassCard } from "@/components/ui/glass-card";
 
 export default function Experience() {
   return (
     <section
       id="experience"
-      className="relative min-h-screen py-16 sm:py-24 lg:py-32 bg-[#08090A] text-mutedBeige overflow-hidden border-t border-[#2f2c29]/30 flex flex-col justify-center"
+      className="relative pt-20 pb-16 sm:py-24 lg:py-28 bg-[#08090A] text-mutedBeige overflow-x-clip border-t border-[#2f2c29]/30"
     >
       <div className="site-container">
-        {/* Section Header */}
-        <div className="mb-10 sm:mb-16 lg:mb-20">
+        {/* Compact Single-Line Section Header */}
+        <div className="max-w-5xl mx-auto mb-10 sm:mb-12 flex flex-col md:flex-row md:items-end justify-between gap-4">
           <motion.div
-            variants={fadeIn("up", 0.1)}
+            variants={fadeIn("up", 0.05)}
             initial="hidden"
             whileInView="show"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 0.05 }}
           >
-            <span className="text-xs uppercase tracking-[0.25em] text-coralRed font-mono block mb-2 sm:mb-3">
+            <span className="text-xs uppercase tracking-[0.25em] text-coralRed font-mono block mb-2">
               Professional Journey
             </span>
-            <h2 className="font-accent text-4xl sm:text-6xl md:text-8xl lg:text-9xl text-sand font-normal leading-none tracking-tight">
+            <h2 className="font-accent text-[2rem] min-[380px]:text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-sand font-normal leading-none tracking-tight whitespace-nowrap">
               Work{" "}
-              <span className="font-accent text-coralRed italic inline-block">
+              <span className="font-accent text-coralRed italic">
                 experience
               </span>
             </h2>
           </motion.div>
+
           <motion.p
-            variants={fadeIn("up", 0.2)}
+            variants={fadeIn("up", 0.1)}
             initial="hidden"
             whileInView="show"
-            viewport={{ once: true, amount: 0.2 }}
-            className="mt-4 sm:mt-6 text-sm sm:text-base md:text-lg text-sand/80 max-w-xl font-light leading-relaxed"
+            viewport={{ once: true, amount: 0.05 }}
+            className="text-xs sm:text-sm text-sand/75 max-w-sm font-light leading-relaxed md:text-right"
           >
-            Real-world internship experience delivering production software architectures, multi-tenant scheduling, and real-time state synchronization.
+            Engineering production SaaS platforms, real-time sockets, and multi-tenant APIs.
           </motion.p>
         </div>
 
-        {/* Experience Cards */}
-        <div className="space-y-8 sm:space-y-12 lg:space-y-16">
-          {EXPERIENCES.map((exp, idx) => (
-            <motion.div
-              key={exp.id}
-              variants={fadeIn("up", idx * 0.1)}
-              initial="hidden"
-              whileInView="show"
-              viewport={{ once: true, amount: 0.2 }}
-              className="p-5 sm:p-8 md:p-12 rounded-3xl bg-[#142337]/15 border border-[#2f2c29]/60 hover:border-coralRed/40 transition-all duration-300"
-            >
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between pb-5 sm:pb-6 border-b border-[#2f2c29]/50 gap-4">
-                <div>
-                  <div className="flex items-center gap-2 sm:gap-3 mb-1.5 sm:mb-2">
-                    <Briefcase className="size-4 text-coralRed" />
-                    <span className="text-xs font-mono tracking-widest text-coralRed uppercase">
-                      Experience 0{idx + 1}
-                    </span>
-                  </div>
-                  <h3 className="font-accent text-2xl sm:text-3xl lg:text-4xl text-sand font-normal">
-                    {exp.role}
-                  </h3>
-                  <div className="mt-1 text-sm sm:text-base lg:text-lg text-mutedBeige font-normal">
-                    {exp.company}
-                  </div>
-                </div>
+        {/* Fixed Two-Column Minimal Experience Grid with 3D GlassCard Animation */}
+        <div className="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+          {EXPERIENCES.map((exp, idx) => {
+            const stackItems = exp.stack.split("·").map((s) => s.trim());
 
-                <div className="flex flex-col lg:items-end gap-2">
-                  <span className="font-mono text-xs sm:text-sm text-sand/90 tracking-wider">
-                    {exp.period}
-                  </span>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-block px-3 py-1 rounded-full text-xs font-mono text-coralRed bg-coralRed/10 border border-coralRed/20">
-                      {exp.stack}
+            return (
+              <motion.div
+                key={exp.id}
+                variants={fadeIn("up", idx * 0.06)}
+                initial="hidden"
+                whileInView="show"
+                viewport={{ once: true, amount: 0.05 }}
+                className="h-full"
+              >
+                <GlassCard
+                  variant="fluid"
+                  indexLabel={`Experience 0${idx + 1} · ${exp.period}`}
+                  title={exp.role}
+                  subtitle={
+                    <span className="inline-flex flex-wrap items-center gap-2 normal-case tracking-normal text-xs sm:text-sm text-mutedBeige font-normal">
+                      <Building2 className="size-3.5 text-coralRed/80 shrink-0" />
+                      <span>{exp.company}</span>
+                      {exp.projectName && (
+                        <>
+                          <span className="text-mutedBeige/35">·</span>
+                          <span className="font-mono text-[11px] text-sand/75">
+                            {exp.projectName}
+                          </span>
+                        </>
+                      )}
                     </span>
-                    {exp.liveUrl && (
-                      <InteractiveHoverLink
-                        href={exp.liveUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        text="Live SaaS"
-                      />
-                    )}
-                  </div>
-                </div>
-              </div>
+                  }
+                  icon={Briefcase}
+                  className="h-full"
+                  footer={
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div className="flex flex-wrap gap-1.5">
+                        {stackItems.map((tech) => (
+                          <span
+                            key={tech}
+                            className="px-2 py-0.5 rounded text-[10px] sm:text-[11px] font-mono text-sand/80 bg-[#08090A]/80 border border-[#2f2c29]"
+                          >
+                            {tech}
+                          </span>
+                        ))}
+                      </div>
 
-              {/* Responsibilities list */}
-              <ul className="mt-6 sm:mt-8 space-y-3 sm:space-y-4">
-                {exp.description.map((item, i) => (
-                  <li
-                    key={i}
-                    className="flex items-start gap-3 sm:gap-4 text-xs sm:text-sm md:text-base text-sand/85 font-light leading-relaxed"
-                  >
-                    <span className="inline-block size-1.5 rounded-full bg-coralRed mt-2 shrink-0" />
-                    <span>{item}</span>
-                  </li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
+                      <div className="flex items-center gap-3">
+                        {exp.projectSlug && (
+                          <Link
+                            href={exp.projectSlug}
+                            className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-sand/85 hover:text-coralRed transition-colors"
+                          >
+                            <span>Project</span>
+                            <ArrowUpRight className="size-3" />
+                          </Link>
+                        )}
+                        {exp.liveUrl && (
+                          <a
+                            href={exp.liveUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-mono text-[11px] uppercase tracking-wider text-coralRed hover:text-sand transition-colors"
+                          >
+                            <span>Live</span>
+                            <ArrowUpRight className="size-3" />
+                          </a>
+                        )}
+                      </div>
+                    </div>
+                  }
+                >
+                  <ul className="space-y-2.5">
+                    {exp.description.map((item, i) => (
+                      <li
+                        key={i}
+                        className="flex items-start gap-2.5 text-xs sm:text-[13px] text-sand/85 font-light leading-relaxed"
+                      >
+                        <span className="inline-block size-1.5 rounded-full bg-coralRed mt-1.5 shrink-0" />
+                        <span>{item}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </GlassCard>
+              </motion.div>
+            );
+          })}
         </div>
       </div>
     </section>

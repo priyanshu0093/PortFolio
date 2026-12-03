@@ -49,13 +49,13 @@ html {
   background-color: var(--color-night-black);
   color: var(--color-sand);
   font-family: var(--font-inter), system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 body {
   background-color: var(--color-night-black);
   color: var(--color-sand);
-  overflow-x: hidden;
+  overflow-x: clip;
   position: relative;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
@@ -85,14 +85,59 @@ body {
   background: #b7ab98;
 }
 
-/* Film grain effect */
+/* Film grain effect promoted to GPU layer; disabled on mobile touch to maximize scroll FPS */
 .film-grain {
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 999;
   opacity: 0.035;
+  transform: translateZ(0);
+  backface-visibility: hidden;
   background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E");
+}
+
+@media (max-width: 767px), (prefers-reduced-motion: reduce) {
+  .film-grain {
+    display: none;
+  }
+}
+
+@keyframes agy-float-badge {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes agy-float-micro {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -2.5px, 0);
+  }
+}
+
+.animate-float-badge {
+  animation: agy-float-badge var(--float-duration, 6s) ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+  will-change: transform;
+}
+
+.animate-float-micro {
+  animation: agy-float-micro var(--float-duration, 4s) ease-in-out infinite;
+  animation-delay: var(--float-delay, 0s);
+  will-change: transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-badge,
+  .animate-float-micro {
+    animation: none;
+  }
 }
 
 /* Typography helper classes */
@@ -137,5 +182,57 @@ body {
     padding-left: 3rem;
     padding-right: 3rem;
   }
+}
+
+/* Interactive cursor spotlight border glow used by GlowCard */
+[data-glow] {
+  --border-size: calc(var(--border, 1.5) * 1px);
+  --spotlight-size: calc(var(--size, 220) * 1px);
+  --hue: calc(var(--base, 16) + (var(--xp, 0) * var(--spread, 24)));
+}
+
+[data-glow]::before,
+[data-glow]::after {
+  pointer-events: none;
+  content: "";
+  position: absolute;
+  inset: calc(var(--border-size) * -1);
+  border: var(--border-size) solid transparent;
+  border-radius: calc(var(--radius, 20) * 1px);
+  background-repeat: no-repeat;
+  -webkit-mask: linear-gradient(transparent, transparent), linear-gradient(white, white);
+  mask: linear-gradient(transparent, transparent), linear-gradient(white, white);
+  -webkit-mask-clip: padding-box, border-box;
+  mask-clip: padding-box, border-box;
+  -webkit-mask-composite: source-in;
+  mask-composite: intersect;
+}
+
+[data-glow]::before {
+  background-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.85) calc(var(--spotlight-size) * 0.85) at
+      calc(var(--x, -999) * 1px)
+      calc(var(--y, -999) * 1px),
+    hsl(var(--hue, 16) 90% 62% / var(--border-spot-opacity, 0)),
+    transparent 100%
+  );
+  filter: brightness(1.35);
+}
+
+[data-glow]::after {
+  background-image: radial-gradient(
+    calc(var(--spotlight-size) * 0.45) calc(var(--spotlight-size) * 0.45) at
+      calc(var(--x, -999) * 1px)
+      calc(var(--y, -999) * 1px),
+    hsl(35 45% 88% / var(--border-light-opacity, 0)),
+    transparent 100%
+  );
+}
+
+[data-glow] > [data-glow-halo] {
+  position: absolute;
+  inset: 0;
+  border-radius: calc(var(--radius, 20) * 1px);
+  pointer-events: none;
 }
 

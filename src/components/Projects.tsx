@@ -30,7 +30,7 @@ export default function Projects() {
             variants={fadeIn("up", 0.1)}
             initial="hidden"
             whileInView="show"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 0.05 }}
           >
             <span className="text-xs uppercase tracking-[0.25em] text-coralRed font-mono block mb-2">
               Selected Works
@@ -47,7 +47,7 @@ export default function Projects() {
             variants={fadeIn("up", 0.2)}
             initial="hidden"
             whileInView="show"
-            viewport={{ once: true, amount: 0.2 }}
+            viewport={{ once: true, amount: 0.05 }}
             className="text-xs sm:text-sm font-mono uppercase tracking-widest text-mutedBeige/70"
           >
             Scroll or drag to turn · Click any card for details

@@ -1,13 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { motion } from "framer-motion";
-import { SKILL_GROUPS } from "@/data/skills";
+import { motion, useMotionValue, useReducedMotion, useSpring } from "framer-motion";
+import { SKILL_GROUPS, type SkillGroup } from "@/data/skills";
 import { fadeIn, staggerContainer } from "@/lib/animations";
+import { cn } from "@/lib/utils";
 import {
   FloatingIconsHero,
   type FloatingIconItem,
 } from "@/components/ui/floating-icons-hero-section";
+import { GlowCard, type GlowColor } from "@/components/ui/spotlight-card";
+
+const SKILL_GLOW_COLORS: GlowColor[] = [
+  "coral",
+  "blue",
+  "orange",
+  "purple",
+  "green",
+  "red",
+];
 import {
   Binary,
   Blocks,
@@ -154,24 +165,66 @@ const IconCpp = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
-// 16 floating interactive skill badges distributed cleanly around the central hero
+const IconHtml = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg {...props} viewBox="0 0 24 24" fill="none">
+    <path d="m4 3 1.6 15.8L12 21l6.4-2.2L20 3H4Z" fill="#E34F26" />
+    <path d="M16.5 7.5H8l.3 3.2h7.9l-.6 5.6-3.6 1.1-3.6-1.1-.2-2.3h2.1l.1 1.1 1.6.5 1.6-.5.3-2.5H6.5L6 5.5h10.8l-.3 2Z" fill="#fff" />
+  </svg>
+);
+
+const IconGit = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg {...props} viewBox="0 0 24 24" fill="none">
+    <rect x="4" y="4" width="16" height="16" rx="3" transform="rotate(45 12 12)" fill="#F05032" />
+    <circle cx="12" cy="9" r="1.4" fill="#fff" />
+    <circle cx="12" cy="15.5" r="1.4" fill="#fff" />
+    <circle cx="15.5" cy="12" r="1.4" fill="#fff" />
+    <path d="M10.5 7.5 12 9v6.5m0-6.5 3.5 3" stroke="#fff" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
+
+const IconMySQL = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg {...props} viewBox="0 0 24 24" fill="none">
+    <ellipse cx="12" cy="7" rx="7" ry="2.8" stroke="#F59E0B" strokeWidth="1.6" />
+    <path d="M5 7v10c0 1.6 3.1 2.8 7 2.8s7-1.2 7-2.8V7" stroke="#F59E0B" strokeWidth="1.6" />
+    <path d="M8.5 12.2c1.2-.8 2.4.8 3.5 0s2.3-.8 3.5 0" stroke="#F59E0B" strokeWidth="1.4" strokeLinecap="round" />
+  </svg>
+);
+
+// 24 floating skill badges distributed across top, upper-mid, inner flanks, lower-mid, and bottom
 const FLOATING_SKILL_ICONS: FloatingIconItem[] = [
-  { id: 1, icon: IconTypeScript, label: "TypeScript", className: "top-[12%] left-[5%] md:top-[10%] md:left-[8%]" },
-  { id: 2, icon: IconReact, label: "React.js", className: "top-[11%] left-[29%] md:top-[7%] md:left-[24%]" },
-  { id: 3, icon: IconNext, label: "Next.js", className: "hidden md:block md:top-[6%] md:left-[44%]" },
-  { id: 4, icon: IconNode, label: "Node.js", className: "top-[11%] right-[29%] md:top-[7%] md:right-[26%]" },
-  { id: 5, icon: IconMongo, label: "MongoDB", className: "top-[12%] right-[5%] md:top-[10%] md:right-[8%]" },
-  { id: 6, icon: IconJavaScript, label: "JavaScript", className: "hidden md:block md:top-[28%] md:left-[5%]" },
-  { id: 7, icon: IconTailwind, label: "Tailwind", className: "hidden md:block md:top-[28%] md:right-[5%]" },
-  { id: 8, icon: IconExpress, label: "Express.js", className: "hidden md:block top-[48%] left-[11%]" },
-  { id: 9, icon: IconPostgres, label: "PostgreSQL", className: "hidden md:block top-[48%] right-[11%]" },
-  { id: 10, icon: IconRedux, label: "Redux", className: "hidden md:block bottom-[25%] left-[6%]" },
-  { id: 11, icon: IconSocket, label: "Socket.IO", className: "hidden md:block bottom-[25%] right-[6%]" },
-  { id: 12, icon: IconPrisma, label: "Prisma", className: "bottom-[7%] left-[8%] md:bottom-[10%] md:left-[10%]" },
-  { id: 13, icon: IconSupabase, label: "Supabase", className: "hidden md:block md:bottom-[7%] md:left-[28%]" },
-  { id: 14, icon: IconGitHubBrand, label: "GitHub", className: "bottom-[6%] left-[43%] md:bottom-[6%] md:left-[47%]" },
-  { id: 15, icon: IconVercel, label: "Vercel", className: "hidden md:block md:bottom-[7%] md:right-[26%]" },
-  { id: 16, icon: IconCpp, label: "C++", className: "bottom-[7%] right-[8%] md:bottom-[10%] md:right-[9%]" },
+  // Row 1 (top field — safely below navbar on mobile & desktop)
+  { id: 1, icon: IconTypeScript, label: "TypeScript", className: "top-[11%] left-[5%] md:top-[7%] md:left-[6%]" },
+  { id: 2, icon: IconReact, label: "React.js", className: "hidden md:block md:top-[6%] md:left-[22%]" },
+  { id: 3, icon: IconNext, label: "Next.js", className: "top-[10%] left-[43%] md:top-[6%] md:left-[38%]" },
+  { id: 4, icon: IconNode, label: "Node.js", className: "hidden md:block md:top-[6%] md:left-[54%]" },
+  { id: 5, icon: IconMongo, label: "MongoDB", className: "hidden md:block md:top-[7%] md:left-[70%]" },
+  { id: 6, icon: IconTailwind, label: "Tailwind", className: "top-[11%] left-[79%] md:top-[7%] md:left-[86%]" },
+
+  // Row 2 (upper-middle & center-top field)
+  { id: 7, icon: IconJavaScript, label: "JavaScript", className: "top-[24%] left-[7%] md:top-[22%] md:left-[4%]" },
+  { id: 8, icon: IconHtml, label: "HTML5", className: "hidden md:block md:top-[20%] md:left-[17%]" },
+  { id: 9, icon: IconExpress, label: "Express.js", className: "top-[23%] left-[43%] md:top-[18%] md:left-[29%]" },
+  { id: 10, icon: IconPostgres, label: "PostgreSQL", className: "top-[24%] left-[77%] md:top-[18%] md:left-[63%]" },
+  { id: 11, icon: IconRedux, label: "Redux", className: "hidden md:block md:top-[20%] md:left-[76%]" },
+  { id: 12, icon: IconSocket, label: "Socket.IO", className: "hidden md:block md:top-[24%] md:left-[89%]" },
+
+  // Row 3 (center band & inner flanks framing the hero clearly)
+  { id: 13, icon: IconPrisma, label: "Prisma", className: "top-[57%] left-[4%] md:top-[43%] md:left-[7%]" },
+  { id: 14, icon: Webhook, label: "REST APIs", className: "hidden md:block md:top-[41%] md:left-[22%]" },
+  { id: 16, icon: KeyRound, label: "JWT Auth", className: "hidden md:block md:top-[43%] md:left-[71%]" },
+  { id: 17, icon: IconSupabase, label: "Supabase", className: "top-[57%] left-[80%] md:top-[46%] md:left-[87%]" },
+
+  // Row 4 (lower-middle & center-bottom field)
+  { id: 18, icon: IconGit, label: "Git", className: "hidden md:block md:top-[64%] md:left-[5%]" },
+  { id: 19, icon: IconGitHubBrand, label: "GitHub", className: "top-[72%] left-[21%] md:top-[62%] md:left-[19%]" },
+  { id: 20, icon: Blocks, label: "shadcn/ui", className: "hidden md:block md:top-[79%] md:left-[31%]" },
+  { id: 21, icon: IconVercel, label: "Vercel", className: "top-[72%] left-[64%] md:top-[79%] md:left-[64%]" },
+  { id: 22, icon: IconCpp, label: "C++", className: "hidden md:block md:top-[67%] md:left-[78%]" },
+
+  // Row 5 (bottom fill)
+  { id: 23, icon: Layers, label: "Mongoose", className: "top-[84%] left-[6%] md:top-[82%] md:left-[12%]" },
+  { id: 24, icon: IconMySQL, label: "MySQL", className: "top-[84%] left-[43%] md:top-[81%] md:left-[47%]" },
+  { id: 25, icon: ShieldCheck, label: "RBAC", className: "top-[84%] left-[79%] md:top-[81%] md:left-[86%]" },
 ];
 
 type IconComponent = React.ComponentType<{ className?: string }>;
@@ -228,76 +281,267 @@ const SKILL_ICON_MAP: Record<string, IconComponent> = {
   "Responsive Web Design": Smartphone,
 };
 
+interface FloatingSkillPillProps {
+  skill: string;
+  SkillIcon: IconComponent;
+  index: number;
+  cardIndex: number;
+  cardMouseRef: React.MutableRefObject<{ x: number; y: number } | null>;
+  subscribe: (fn: () => void) => () => void;
+  reduced: boolean | null;
+}
+
+/**
+ * Interactive floating skill badge sharing cursor repulsion and idle float physics
+ * with the hero icons, scoped efficiently per category card.
+ */
+function FloatingSkillPill({
+  skill,
+  SkillIcon,
+  index,
+  cardIndex,
+  cardMouseRef,
+  subscribe,
+  reduced,
+}: FloatingSkillPillProps) {
+  const ref = React.useRef<HTMLSpanElement>(null);
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const springX = useSpring(x, { stiffness: 320, damping: 22 });
+  const springY = useSpring(y, { stiffness: 320, damping: 22 });
+
+  React.useEffect(() => {
+    if (reduced) {
+      x.set(0);
+      y.set(0);
+      return;
+    }
+
+    return subscribe(() => {
+      const mouse = cardMouseRef.current;
+      const node = ref.current;
+      if (!mouse || !node) {
+        x.set(0);
+        y.set(0);
+        return;
+      }
+
+      const rect = node.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = mouse.x - cx;
+      const dy = mouse.y - cy;
+      const distance = Math.hypot(dx, dy);
+
+      // Gentle cursor repulsion capped so neighboring skill pills stay legible
+      if (distance > 0 && distance < 110) {
+        const angle = Math.atan2(dy, dx);
+        const force = (1 - distance / 110) * 10;
+        x.set(-Math.cos(angle) * force);
+        y.set(-Math.sin(angle) * force);
+      } else {
+        x.set(0);
+        y.set(0);
+      }
+    });
+  }, [x, y, cardMouseRef, subscribe, reduced]);
+
+  const floatDuration = `${(3.6 + (((index * 3 + cardIndex) * 0.73) % 2.4)).toFixed(2)}s`;
+  const floatDelay = `${(-(((index + cardIndex) * 0.45) % 2.2)).toFixed(2)}s`;
+
+  return (
+    <motion.span
+      ref={ref}
+      style={{ x: springX, y: springY }}
+      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-light text-sand/90 bg-[#08090A]/80 border border-[#2f2c29] hover:border-coralRed/60 hover:text-sand transition-colors"
+    >
+      <span
+        className={cn(
+          "inline-flex shrink-0 items-center",
+          !reduced && "animate-float-micro",
+        )}
+        style={
+          {
+            "--float-duration": floatDuration,
+            "--float-delay": floatDelay,
+          } as React.CSSProperties
+        }
+      >
+        <SkillIcon className="size-3.5 shrink-0 text-coralRed/90" />
+      </span>
+      <span>{skill}</span>
+    </motion.span>
+  );
+}
+
+interface AnimatedSkillCardProps {
+  group: SkillGroup;
+  idx: number;
+  CategoryIcon: IconComponent;
+}
+
+/**
+ * Category card with ambient floating background icons and shared per-card pointer listeners.
+ */
+function AnimatedSkillCard({ group, idx, CategoryIcon }: AnimatedSkillCardProps) {
+  const reduced = useReducedMotion();
+  const cardMouseRef = React.useRef<{ x: number; y: number } | null>(null);
+  const listenersRef = React.useRef<Set<() => void>>(new Set());
+  const rafRef = React.useRef(0);
+  const finePointerRef = React.useRef(false);
+
+  React.useEffect(() => {
+    finePointerRef.current = window.matchMedia("(pointer: fine)").matches;
+    return () => {
+      if (rafRef.current) cancelAnimationFrame(rafRef.current);
+    };
+  }, []);
+
+  const subscribe = React.useCallback((fn: () => void) => {
+    listenersRef.current.add(fn);
+    return () => {
+      listenersRef.current.delete(fn);
+    };
+  }, []);
+
+  const notify = React.useCallback(() => {
+    if (rafRef.current) return;
+    rafRef.current = requestAnimationFrame(() => {
+      rafRef.current = 0;
+      listenersRef.current.forEach((fn) => fn());
+    });
+  }, []);
+
+  const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
+    if (!finePointerRef.current || reduced) return;
+    cardMouseRef.current = { x: event.clientX, y: event.clientY };
+    notify();
+  };
+
+  const handleMouseLeave = () => {
+    cardMouseRef.current = null;
+    notify();
+  };
+
+  const previewIcons = group.skills
+    .slice(0, 3)
+    .map((skill) => ({
+      skill,
+      Icon: SKILL_ICON_MAP[skill] ?? CategoryIcon,
+    }));
+
+  return (
+    <motion.div
+      variants={fadeIn("up", idx * 0.05)}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={handleMouseLeave}
+      className="h-full"
+    >
+      <GlowCard
+        customSize
+        glowColor={SKILL_GLOW_COLORS[idx % SKILL_GLOW_COLORS.length]}
+        className="group h-full flex flex-col justify-between p-6 sm:p-7"
+      >
+        <div className="relative z-10">
+          {/* Card Header */}
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <span className="font-mono text-xs tracking-widest text-coralRed/90 block mb-1.5">
+                {`0${idx + 1} / ARSENAL`}
+              </span>
+              <h3 className="font-accent text-2xl sm:text-3xl text-sand font-normal leading-tight">
+                {group.category}
+              </h3>
+              {group.subtitle && (
+                <p className="mt-2 text-[11px] sm:text-xs text-mutedBeige/75 uppercase tracking-wider font-light leading-relaxed">
+                  {group.subtitle}
+                </p>
+              )}
+            </div>
+
+            <div className="grid size-10 shrink-0 place-content-center rounded-full border border-white/15 bg-[#08090A]/80 text-coralRed/90 transition-colors group-hover:border-coralRed/50">
+              <CategoryIcon className="size-4.5" />
+            </div>
+          </div>
+
+          {/* Interactive Skill Pills */}
+          <div className="mt-5 pt-4 border-t border-white/10 flex flex-wrap gap-1.5 sm:gap-2">
+            {group.skills.map((skill, sIdx) => {
+              const SkillIcon = SKILL_ICON_MAP[skill] ?? Terminal;
+              return (
+                <FloatingSkillPill
+                  key={skill}
+                  skill={skill}
+                  SkillIcon={SkillIcon}
+                  index={sIdx}
+                  cardIndex={idx}
+                  cardMouseRef={cardMouseRef}
+                  subscribe={subscribe}
+                  reduced={reduced}
+                />
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Footer Preview Icons & Skill Count */}
+        <div className="relative z-10 mt-6 pt-3 border-t border-white/10 flex items-center justify-between gap-3">
+          <div className="flex gap-2">
+            {previewIcons.map(({ skill, Icon }) => (
+              <span
+                key={skill}
+                title={skill}
+                className="grid size-7 place-content-center rounded-full border border-white/15 bg-[#0b1320] text-sand shadow-[rgba(0,0,0,0.6)_0px_8px_10px_-4px]"
+              >
+                <Icon className="size-3.5 text-coralRed/90" />
+              </span>
+            ))}
+          </div>
+          <span className="font-mono text-[10px] sm:text-[11px] uppercase tracking-widest text-sand/70 transition-colors duration-200 group-hover:text-coralRed">
+            {group.skills.length} Skills
+          </span>
+        </div>
+      </GlowCard>
+    </motion.div>
+  );
+}
+
 export default function Skills() {
   return (
     <section
       id="skills"
-      className="relative bg-[#08090A] text-mutedBeige overflow-hidden border-t border-[#2f2c29]/30"
+      className="relative bg-[#08090A] text-mutedBeige overflow-x-clip border-t border-[#2f2c29]/30"
     >
       {/* Floating Interactive Tech Icons Hero */}
       <FloatingIconsHero
-        eyebrow="Capabilities & Expertise"
         title="Technical arsenal"
-        subtitle="Move your cursor across the stack — honed across multi-tenant SaaS platforms, real-time architectures, and high-concurrency systems."
+        subtitle="Engineering responsive interfaces, resilient APIs, real-time engines, and cloud-scale databases — built to ship fast and scale cleanly."
         ctaText="Explore Full Stack"
         ctaHref="#skills-matrix"
         icons={FLOATING_SKILL_ICONS}
       />
 
-      {/* Categorized Full Stack Skills with Icons */}
+      {/* Categorized Full Stack Skills with Interactive Floating Animations across all 6 cards */}
       <div
         id="skills-matrix"
         className="site-container pb-16 sm:pb-24 lg:pb-32 pt-6 sm:pt-10"
       >
         <motion.div
-          variants={staggerContainer(0.08, 0.05)}
+          variants={staggerContainer(0.06, 0.03)}
           initial="hidden"
           whileInView="show"
-          viewport={{ once: true, amount: 0.1 }}
+          viewport={{ once: true, amount: 0.08 }}
           className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6 lg:gap-8"
         >
           {SKILL_GROUPS.map((group, idx) => {
             const CategoryIcon = CATEGORY_ICONS[group.category] ?? Radio;
             return (
-              <motion.div
+              <AnimatedSkillCard
                 key={group.category}
-                variants={fadeIn("up", idx * 0.06)}
-                className="group p-5 sm:p-6 lg:p-8 rounded-2xl bg-[#142337]/20 border border-[#2f2c29]/50 hover:border-coralRed/50 transition-all duration-300 hover:bg-[#142337]/35 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between pb-3 sm:pb-4 border-b border-[#2f2c29]/60 mb-4 sm:mb-6">
-                    <div className="flex items-center gap-2.5">
-                      <span className="size-8 rounded-lg bg-coralRed/10 border border-coralRed/25 flex items-center justify-center text-coralRed">
-                        <CategoryIcon className="size-4" />
-                      </span>
-                      <h3 className="font-accent text-xl sm:text-2xl lg:text-3xl text-sand font-normal">
-                        {group.category}
-                      </h3>
-                    </div>
-                    <span className="text-xs font-mono text-coralRed/80 tracking-widest">
-                      0{idx + 1}
-                    </span>
-                  </div>
-                  <p className="text-[11px] sm:text-xs text-mutedBeige/70 uppercase tracking-wider font-light mb-4 sm:mb-6">
-                    {group.subtitle}
-                  </p>
-
-                  <div className="flex flex-wrap gap-1.5 sm:gap-2">
-                    {group.skills.map((skill) => {
-                      const SkillIcon = SKILL_ICON_MAP[skill] ?? Terminal;
-                      return (
-                        <span
-                          key={skill}
-                          className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-light text-sand/90 bg-[#08090A]/70 border border-[#2f2c29] group-hover:border-mutedBeige/40 transition-colors"
-                        >
-                          <SkillIcon className="size-3.5 shrink-0 text-coralRed/90" />
-                          <span>{skill}</span>
-                        </span>
-                      );
-                    })}
-                  </div>
-                </div>
-              </motion.div>
+                group={group}
+                idx={idx}
+                CategoryIcon={CategoryIcon}
+              />
             );
           })}
         </motion.div>

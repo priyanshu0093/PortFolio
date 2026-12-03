@@ -108,7 +108,7 @@ export default function Navbar() {
             initial={{ opacity: 0, y: -16 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.25 }}
+            transition={{ duration: 0.16 }}
             className="fixed inset-0 z-50 bg-[#08090A]/95 backdrop-blur-xl flex flex-col justify-between p-6 sm:p-10 overflow-y-auto"
           >
             <div className="flex items-center justify-between">
@@ -131,7 +131,7 @@ export default function Navbar() {
                   onClick={() => setMobileMenuOpen(false)}
                   initial={{ opacity: 0, x: -16 }}
                   animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: 0.05 + idx * 0.04 }}
+                  transition={{ delay: 0.02 + idx * 0.025, duration: 0.18 }}
                   className="text-2xl sm:text-3xl font-light tracking-wide text-sand hover:text-coralRed transition-colors"
                 >
                   {link.name}

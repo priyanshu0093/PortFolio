@@ -65,13 +65,16 @@ const INDEX = 0.04; // the index down the right-hand side
     edge-on, and further round it would stack up on the vanishing point. */
 const CULL = 1.6;
 
-/** How much of a wheel-notch or a dragged pixel counts as one item. */
-const WHEEL_UNITS = 900;
-const DRAG_UNITS = 420;
+/** How much of a wheel-notch or dragged pixel counts as one item. */
+const WHEEL_UNITS = 220;
+const DRAG_UNITS = 175;
+const TOUCH_UNITS = 105;
+/** Velocity momentum projection (ms) applied on touch flick release. */
+const FLICK_FACTOR = 135;
 /** Quiet time after the last wheel event before the wheel settles on an item. */
-const SETTLE = 140;
+const SETTLE = 65;
 /** Fraction of the remaining distance closed each frame. 1 = no smoothing. */
-const EASE = 0.12;
+const EASE = 0.28;
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
@@ -120,11 +123,22 @@ export function WorksWheel({
   const titleRef = React.useRef<HTMLDivElement>(null);
 
   // The wheel's position, and where it is heading. Only `active` is state -
-  // everything else is written to the DOM, so turning the wheel is not a render.
+  // everything else is written to the DOM on demand while the wheel is moving.
   const turn = React.useRef(0);
   const target = React.useRef(0);
+  const activeRef = React.useRef(0);
+  const frameRef = React.useRef(0);
+  const drawRef = React.useRef<() => void>(() => {});
   const [active, setActive] = React.useState(0);
   const [stage, setStage] = React.useState<Stage>({ w: 0, h: 0 });
+
+  const scheduleDraw = React.useCallback(() => {
+    if (frameRef.current) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0;
+      drawRef.current();
+    });
+  }, []);
 
   React.useEffect(() => {
     onActiveChange?.(active);
@@ -183,25 +197,21 @@ export function WorksWheel({
     };
   }, [stage, count]);
 
-  // One pass per frame: ease toward the target, then write every transform.
+  // On-demand render pass: eases toward the target while moving, then idles at 0% CPU.
   React.useEffect(() => {
     if (!stage.h) return;
-    let frame = 0;
     const { ringR, ringScale, drumR, bow } = metrics;
 
-    const draw = () => {
-      frame = requestAnimationFrame(draw);
+    drawRef.current = () => {
       const gap = target.current - turn.current;
-      if (Math.abs(gap) < 0.0005) turn.current = target.current;
-      else turn.current += gap * (reduced ? 1 : EASE);
+      const settled = reduced || Math.abs(gap) < 0.0005;
+      if (settled) turn.current = target.current;
+      else turn.current += gap * EASE;
 
       const t = turn.current;
       const m = clamp(t, 0, 1);
       const pos = Math.max(0, t - 1);
 
-      // The drum is pulled back so its front face lands on the picture plane.
-      // That set-back has to arrive with the drum, or the ring would sit at the
-      // far side of the perspective and render at half its size.
       if (wheelRef.current) {
         wheelRef.current.style.transform = `translateZ(${-m * drumR}px)`;
       }
@@ -219,9 +229,6 @@ export function WorksWheel({
             bow,
             m,
           );
-          // Culled by distance, not by angle: at a full turn the far side comes
-          // back round to face us, and everything past the neighbours lands on
-          // the vanishing point in a heap.
           const hidden = m > 0.5 && Math.abs(d) > CULL;
           card.style.opacity = hidden ? "0" : "1";
           card.style.pointerEvents = hidden ? "none" : "auto";
@@ -234,43 +241,116 @@ export function WorksWheel({
       if (labelRef.current) labelRef.current.style.opacity = String(1 - m);
       if (titleRef.current) titleRef.current.style.opacity = String(m);
       const near = clamp(Math.round(pos), 0, last);
-      setActive((prev) => (prev === near ? prev : near));
+      if (activeRef.current !== near) {
+        activeRef.current = near;
+        setActive(near);
+      }
+
+      if (!settled) {
+        scheduleDraw();
+      }
     };
 
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
-  }, [metrics, stage.h, count, last, reduced]);
+    scheduleDraw();
+    return () => {
+      if (frameRef.current) {
+        cancelAnimationFrame(frameRef.current);
+        frameRef.current = 0;
+      }
+    };
+  }, [metrics, stage.h, count, last, reduced, scheduleDraw]);
 
   const to = React.useCallback(
     (next: number) => {
       target.current = clamp(next, 0, last + 1);
+      scheduleDraw();
     },
-    [last],
+    [last, scheduleDraw],
   );
 
-  // Native listener, because the wheel has to be cancellable - and it only
-  // cancels while it still has somewhere to go, so the page scrolls on at
-  // either end instead of trapping the reader.
+  // Native wheel (desktop) + horizontal swipe (mobile): never block vertical mobile page scrolling.
   React.useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
+
     const onWheel = (event: WheelEvent) => {
       const next = target.current + event.deltaY / WHEEL_UNITS;
       if (next > 0 && next < last + 1) event.preventDefault();
       to(next);
-      // A wheel gesture arrives as a burst of events with no end of its own, so
-      // the rest position is whatever notch it happened to stop on. Left there
-      // the drum sits between two cards - nothing at the front, and the pair
-      // either side of the gap both turned half away. Settle onto an item.
       window.clearTimeout(settling.current);
       settling.current = window.setTimeout(
         () => to(Math.round(target.current)),
         SETTLE,
       );
     };
+
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchLastX = 0;
+    let touchTime = 0;
+    let touchVelocity = 0;
+    let touchLock: "pending" | "horizontal" | "page" = "pending";
+
+    const onTouchStart = (event: TouchEvent) => {
+      if (event.touches.length !== 1) return;
+      const t = event.touches[0];
+      touchStartX = t.clientX;
+      touchStartY = t.clientY;
+      touchLastX = t.clientX;
+      touchTime = performance.now();
+      touchVelocity = 0;
+      touchLock = "pending";
+      didDrag.current = false;
+      window.clearTimeout(settling.current);
+    };
+
+    const onTouchMove = (event: TouchEvent) => {
+      if (event.touches.length !== 1 || touchLock === "page") return;
+      const t = event.touches[0];
+      const now = performance.now();
+      const dt = Math.max(now - touchTime, 1);
+
+      if (touchLock === "pending") {
+        const dx = Math.abs(t.clientX - touchStartX);
+        const dy = Math.abs(t.clientY - touchStartY);
+        if (dx < 6 && dy < 6) return;
+        // Let vertical finger swipes always scroll the mobile page freely
+        touchLock = dx > dy * 1.1 ? "horizontal" : "page";
+        if (touchLock === "page") return;
+      }
+
+      const stepDx = touchLastX - t.clientX;
+      didDrag.current = true;
+      to(target.current + stepDx / TOUCH_UNITS);
+      touchVelocity = touchVelocity * 0.45 + (stepDx / dt) * 0.55;
+      touchLastX = t.clientX;
+      touchTime = now;
+    };
+
+    const onTouchEnd = () => {
+      if (touchLock === "horizontal" && didDrag.current) {
+        const projected = target.current + (touchVelocity * FLICK_FACTOR) / TOUCH_UNITS;
+        to(Math.round(clamp(projected, 0, last + 1)));
+        window.setTimeout(() => {
+          didDrag.current = false;
+        }, 80);
+      }
+      touchLock = "pending";
+      touchVelocity = 0;
+    };
+
     el.addEventListener("wheel", onWheel, { passive: false });
+    el.addEventListener("touchstart", onTouchStart, { passive: true });
+    el.addEventListener("touchmove", onTouchMove, { passive: true });
+    el.addEventListener("touchend", onTouchEnd, { passive: true });
+    el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+
     return () => {
       el.removeEventListener("wheel", onWheel);
+      el.removeEventListener("touchstart", onTouchStart);
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("touchend", onTouchEnd);
+      el.removeEventListener("touchcancel", onTouchEnd);
       window.clearTimeout(settling.current);
     };
   }, [to, last]);
@@ -295,14 +375,16 @@ export function WorksWheel({
         role="listbox"
         aria-label={label}
         aria-activedescendant={`works-wheel-${active}`}
-        className="focus-visible:outline-foreground absolute inset-0 cursor-grab touch-pan-x outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 active:cursor-grabbing"
+        className="focus-visible:outline-foreground absolute inset-0 cursor-grab touch-pan-y outline-none focus-visible:outline-2 focus-visible:-outline-offset-4 active:cursor-grabbing"
         style={{ perspective: `${metrics.depth}px` }}
         onPointerDown={(event) => {
+          if (event.pointerType === "touch") return;
           drag.current = event.clientY;
           dragStart.current = event.clientY;
           didDrag.current = false;
         }}
         onPointerMove={(event) => {
+          if (event.pointerType === "touch") return;
           if (drag.current === null || dragStart.current === null) return;
           if (!didDrag.current && Math.abs(event.clientY - dragStart.current) > 6) {
             didDrag.current = true;
@@ -317,13 +399,19 @@ export function WorksWheel({
           }
           drag.current = event.clientY;
         }}
-        onPointerUp={() => {
-          // Land on an item rather than between two.
+        onPointerUp={(event) => {
+          if (event.pointerType === "touch") return;
           drag.current = null;
           dragStart.current = null;
-          if (didDrag.current && target.current > 1) {
+          if (didDrag.current && target.current > 0) {
             to(Math.round(target.current));
           }
+        }}
+        onPointerCancel={(event) => {
+          if (event.pointerType === "touch") return;
+          drag.current = null;
+          dragStart.current = null;
+          didDrag.current = false;
         }}
         onKeyDown={(event) => {
           if (event.key === "ArrowDown") to(Math.round(target.current) + 1);
@@ -345,7 +433,7 @@ export function WorksWheel({
                   alt={item.title}
                   draggable={false}
                   className={cn(
-                    "size-full transition-transform duration-500 group-hover:scale-105",
+                    "size-full transition-transform duration-300 group-hover:scale-105",
                     item.imageFit === "contain"
                       ? "object-contain p-3 sm:p-5"
                       : "object-cover",
@@ -377,6 +465,8 @@ export function WorksWheel({
               id: `works-wheel-${i}`,
               role: "option" as const,
               "aria-selected": i === active,
+              draggable: false,
+              onDragStart: (event: React.DragEvent) => event.preventDefault(),
               className: "group absolute [backface-visibility:hidden]",
               style: {
                 width: metrics.cardW,
@@ -455,16 +545,32 @@ export function WorksWheel({
       </div>
 
       <ol
-        className="text-muted-foreground z-10 absolute bottom-3 inset-x-3 sm:inset-x-auto sm:bottom-auto sm:top-[7.5%] sm:right-[2.5%] flex flex-wrap justify-center gap-x-3 gap-y-1 sm:block text-center sm:text-right leading-[1.6] sm:leading-[1.75] bg-[#08090A]/80 sm:bg-transparent py-2 px-3 sm:p-0 rounded-xl sm:rounded-none backdrop-blur-sm sm:backdrop-blur-none"
+        className="text-muted-foreground z-10 absolute bottom-3 inset-x-3 sm:inset-x-auto sm:bottom-auto sm:top-[7.5%] sm:right-[2.5%] flex flex-wrap items-center justify-center gap-x-3 gap-y-1 sm:block text-center sm:text-right leading-[1.6] sm:leading-[1.75] bg-[#08090A]/85 sm:bg-transparent py-2 px-3 sm:p-0 rounded-xl sm:rounded-none"
         style={{ fontSize: metrics.index }}
       >
-        <li className="w-full sm:w-auto mb-0.5 sm:mb-1">
+        <li className="w-full sm:w-auto mb-0.5 sm:mb-1 flex items-center justify-center sm:justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => to(Math.max(0, Math.round(target.current) - 1))}
+            aria-label="Previous project"
+            className="sm:hidden text-sand/75 hover:text-coralRed font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 rounded border border-[#2f2c29]"
+          >
+            Prev
+          </button>
           <button
             type="button"
             onClick={() => to(0)}
             className="text-coralRed/80 hover:text-coralRed cursor-pointer font-mono text-[10px] sm:text-xs uppercase tracking-widest transition-colors"
           >
             Ring View
+          </button>
+          <button
+            type="button"
+            onClick={() => to(Math.min(last + 1, Math.round(target.current) + 1))}
+            aria-label="Next project"
+            className="sm:hidden text-sand/75 hover:text-coralRed font-mono text-[10px] uppercase tracking-widest px-1.5 py-0.5 rounded border border-[#2f2c29]"
+          >
+            Next
           </button>
         </li>
         {items.map((item, i) => (

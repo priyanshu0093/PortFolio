@@ -5,6 +5,7 @@ export interface ExperienceItem {
   period: string;
   stack: string;
   projectName?: string;
+  projectSlug?: string;
   liveUrl?: string;
   description: string[];
 }
@@ -58,12 +59,14 @@ export const EXPERIENCES: ExperienceItem[] = [
     id: "vkaps",
     role: "Full Stack Developer Intern",
     company: "Vkaps Technology",
-    period: "September 2026 – Present",
-    stack: "MERN Stack · Socket.IO · RESTful APIs",
+    period: "Sep 2026 – Present",
+    stack: "MERN · Socket.IO · REST APIs",
+    projectName: "Aayojan",
+    projectSlug: "/projects/aayojan",
     description: [
-      "Architected core modules for Aayojan, a high-throughput event management platform for guest coordination, invitations, and live RSVP tracking.",
-      "Engineered the Family & Guest Directory system supporting reusable contact lists, granular grouping, and bulk CSV ingestion.",
-      "Implemented passwordless OTP authentication, cryptographic Event IDs, passcodes, and multi-tenant Co-Host privilege delegation.",
+      "Built core guest coordination, invitations, and live RSVP tracking modules for Aayojan.",
+      "Engineered the Family & Guest Directory with reusable lists, grouping, and bulk CSV import.",
+      "Added passwordless OTP login, Event IDs/passcodes, and multi-tenant Co-Host delegation.",
     ],
   },
   {
@@ -71,13 +74,14 @@ export const EXPERIENCES: ExperienceItem[] = [
     role: "Full Stack Developer Intern",
     company: "Kiaan Technology",
     period: "July 2026",
-    stack: "MERN Stack · JWT · Socket.IO · RBAC",
-    projectName: "Multi-Tenant Resource Booking SaaS",
+    stack: "MERN · JWT · Socket.IO · RBAC",
+    projectName: "Resource Booking SaaS",
+    projectSlug: "/projects/kiaan-saas",
     liveUrl: "https://boiler-plate-4cc3.onrender.com",
     description: [
-      "Engineered an enterprise multi-tenant SaaS application enabling secure, scalable organizational resource and desk scheduling.",
-      "Architected real-time availability synchronization and automated slot-conflict prevention engines powered by Socket.IO.",
-      "Hardened backend REST endpoints with stateless JWT authentication, secure session handling, and granular role-based access control (RBAC).",
+      "Built a multi-tenant SaaS platform for scalable organizational room and desk scheduling.",
+      "Implemented real-time Socket.IO availability sync and automated conflict prevention.",
+      "Secured backend endpoints with stateless JWT auth and granular role-based access (RBAC).",
     ],
   },
 ];

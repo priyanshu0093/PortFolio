@@ -44,37 +44,44 @@ const Icon = ({
   const springY = useSpring(y, { stiffness: 300, damping: 20 });
 
   React.useEffect(() => {
+    if (!window.matchMedia("(pointer: fine)").matches) return;
+    let frame = 0;
+
     const handleMouseMove = () => {
-      if (ref.current) {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        if (!ref.current) return;
         const rect = ref.current.getBoundingClientRect();
         const distance = Math.sqrt(
           Math.pow(mouseX.current - (rect.left + rect.width / 2), 2) +
             Math.pow(mouseY.current - (rect.top + rect.height / 2), 2),
         );
 
-        // If the cursor is close enough, repel the icon
         if (distance < 150) {
           const angle = Math.atan2(
             mouseY.current - (rect.top + rect.height / 2),
             mouseX.current - (rect.left + rect.width / 2),
           );
-          // The closer the cursor, the stronger the repulsion
           const force = (1 - distance / 150) * 50;
           x.set(-Math.cos(angle) * force);
           y.set(-Math.sin(angle) * force);
         } else {
-          // Return to original position when cursor is away
           x.set(0);
           y.set(0);
         }
-      }
+      });
     };
 
     window.addEventListener("mousemove", handleMouseMove, { passive: true });
-    return () => window.removeEventListener("mousemove", handleMouseMove);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      if (frame) cancelAnimationFrame(frame);
+    };
   }, [x, y, mouseX, mouseY]);
 
-  const floatDuration = 5 + ((index * 1.37) % 5);
+  const floatDuration = `${(5 + ((index * 1.37) % 4)).toFixed(2)}s`;
+  const floatDelay = `${(-((index * 0.65) % 4)).toFixed(2)}s`;
 
   return (
     <motion.div
@@ -83,33 +90,20 @@ const Icon = ({
         x: springX,
         y: springY,
       }}
-      initial={{ opacity: 0, scale: 0.5 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      viewport={{ once: true, amount: 0.1 }}
-      transition={{
-        delay: index * 0.05,
-        duration: 0.6,
-        ease: [0.22, 1, 0.36, 1],
-      }}
       className={cn("group absolute", iconData.className)}
     >
-      {/* Inner wrapper for the continuous floating animation */}
-      <motion.div
-        className="flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 p-2.5 sm:p-3 rounded-2xl sm:rounded-3xl shadow-xl bg-card/80 backdrop-blur-md border border-border/40 hover:border-primary/50 transition-colors"
-        animate={{
-          y: [0, -8, 0, 8, 0],
-          x: [0, 6, 0, -6, 0],
-          rotate: [0, 5, 0, -5, 0],
-        }}
-        transition={{
-          duration: floatDuration,
-          repeat: Infinity,
-          repeatType: "mirror",
-          ease: "easeInOut",
-        }}
+      {/* Pure CSS GPU compositor float so mobile and desktop scroll at zero JS cost */}
+      <div
+        className="animate-float-badge flex flex-col items-center justify-center w-14 h-14 sm:w-16 sm:h-16 md:w-20 md:h-20 p-2.5 sm:p-3 rounded-2xl sm:rounded-3xl shadow-xl bg-card/90 border border-border/40 hover:border-primary/50 transition-colors"
+        style={
+          {
+            "--float-duration": floatDuration,
+            "--float-delay": floatDelay,
+          } as React.CSSProperties
+        }
       >
         <iconData.icon className="w-7 h-7 sm:w-8 sm:h-8 md:w-10 md:h-10 text-foreground" />
-      </motion.div>
+      </div>
       {iconData.label ? (
         <span className="pointer-events-none mt-1.5 block text-center font-mono text-[10px] tracking-wider text-muted-foreground/80 opacity-80 group-hover:text-primary group-hover:opacity-100 transition-colors">
           {iconData.label}
@@ -159,14 +153,14 @@ const FloatingIconsHero = React.forwardRef<
           ))}
         </div>
 
-        {/* Radial dark scrim behind foreground text so headline stays crystal clear */}
+        {/* Radial dark scrim softening center behind headline without hiding inner icons */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(8,9,10,0.88)_0%,rgba(8,9,10,0.45)_45%,transparent_75%)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(8,9,10,0.72)_0%,rgba(8,9,10,0.38)_36%,transparent_70%)]"
         />
 
         {/* Container for the foreground content */}
-        <div className="relative z-10 text-center px-6 max-w-2xl mx-auto">
+        <div className="relative z-10 text-center px-6 max-w-2xl mx-auto drop-shadow-[0_4px_20px_rgba(8,9,10,0.95)]">
           {eyebrow ? (
             <span className="text-xs uppercase tracking-[0.25em] text-primary font-mono block mb-3">
               {eyebrow}

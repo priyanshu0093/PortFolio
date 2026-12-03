@@ -19,7 +19,7 @@ export default function Loader({ onComplete }: LoaderProps) {
       return;
     }
 
-    const duration = 1200; // Snappy 1.2s loading sequence
+    const duration = 260; // Instant-feel sub-0.3s splash sequence
     const startTime = performance.now();
 
     const update = (now: number) => {
@@ -34,11 +34,9 @@ export default function Loader({ onComplete }: LoaderProps) {
         requestAnimationFrame(update);
       } else {
         setProgress(100);
-        setTimeout(() => {
-          setIsFinished(true);
-          sessionStorage.setItem("portfolio_loaded", "true");
-          onComplete?.();
-        }, 150);
+        setIsFinished(true);
+        sessionStorage.setItem("portfolio_loaded", "true");
+        onComplete?.();
       }
     };
 
@@ -56,7 +54,7 @@ export default function Loader({ onComplete }: LoaderProps) {
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] },
+            transition: { duration: 0.15, ease: [0.16, 1, 0.3, 1] },
           }}
           className="fixed inset-0 z-50 overflow-hidden bg-[#08090A] pointer-events-none"
         >
