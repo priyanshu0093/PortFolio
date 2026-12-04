@@ -159,7 +159,7 @@ const GlowCard: React.FC<GlowCardProps> = ({
       style={inlineStyles}
       className={cn(
         !customSize && `${sizeMap[size]} aspect-[3/4] grid grid-rows-[1fr_auto] p-4 gap-4`,
-        "relative rounded-[20px] border border-[#2f2c29]/80 bg-[#0d131d]/75 shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)] transition-colors duration-200",
+        "relative rounded-[20px] border border-[#2f2c29]/80 bg-[#0d131d]/75 shadow-lg md:shadow-[0_18px_40px_-24px_rgba(0,0,0,0.8)] transition-colors duration-200",
         className,
       )}
       {...props}

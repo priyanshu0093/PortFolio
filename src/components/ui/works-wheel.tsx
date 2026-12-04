@@ -38,6 +38,8 @@ export interface WorksWheelProps extends Omit<
   action?: string;
   /** Invoked whenever the centered/active project index updates. */
   onActiveChange?: (index: number) => void;
+  /** Scroll runway element whose scroll progress turns the wheel on mobile viewports. */
+  scrollTargetRef?: React.RefObject<HTMLElement | null>;
 }
 
 /* Geometry. The card is measured against the stage; everything else is measured
@@ -74,7 +76,7 @@ const FLICK_FACTOR = 135;
 /** Quiet time after the last wheel event before the wheel settles on an item. */
 const SETTLE = 65;
 /** Fraction of the remaining distance closed each frame. 1 = no smoothing. */
-const EASE = 0.28;
+const EASE = 0.34;
 
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
@@ -113,6 +115,7 @@ export function WorksWheel({
   label = "Works '26",
   action = "View",
   onActiveChange,
+  scrollTargetRef,
   className,
   ...props
 }: WorksWheelProps) {
@@ -126,6 +129,7 @@ export function WorksWheel({
   // everything else is written to the DOM on demand while the wheel is moving.
   const turn = React.useRef(0);
   const target = React.useRef(0);
+  const snapRef = React.useRef(false);
   const activeRef = React.useRef(0);
   const frameRef = React.useRef(0);
   const drawRef = React.useRef<() => void>(() => {});
@@ -174,7 +178,7 @@ export function WorksWheel({
     const isNarrow = w > 0 && w < 640;
     const cardW = Math.min(
       h * CARD_H * CARD_RATIO,
-      w * (isNarrow ? 0.44 : CARD_MAX_W),
+      w * (isNarrow ? 0.52 : CARD_MAX_W),
     );
     const cardH = cardW / CARD_RATIO;
     const drumR = cardH * DRUM;
@@ -204,7 +208,8 @@ export function WorksWheel({
 
     drawRef.current = () => {
       const gap = target.current - turn.current;
-      const settled = reduced || Math.abs(gap) < 0.0005;
+      const settled = reduced || snapRef.current || Math.abs(gap) < 0.0005;
+      snapRef.current = false;
       if (settled) turn.current = target.current;
       else turn.current += gap * EASE;
 
@@ -231,6 +236,7 @@ export function WorksWheel({
           );
           const hidden = m > 0.5 && Math.abs(d) > CULL;
           card.style.opacity = hidden ? "0" : "1";
+          card.style.visibility = hidden ? "hidden" : "visible";
           card.style.pointerEvents = hidden ? "none" : "auto";
           card.style.zIndex = String(Math.round(100 - Math.abs(d) * 2));
         }
@@ -268,12 +274,51 @@ export function WorksWheel({
     [last, scheduleDraw],
   );
 
-  // Native wheel (desktop) + horizontal swipe (mobile): never block vertical mobile page scrolling.
+  // Native wheel (desktop) + passive rAF-batched page scroll & horizontal swipe (mobile).
   React.useEffect(() => {
     const el = stageRef.current;
     if (!el) return;
 
+    let cachedRunway = 0;
+    let scrollRaf = 0;
+
+    const isMobileScrollMode = () =>
+      Boolean(scrollTargetRef?.current) && window.innerWidth < 768;
+
+    const measureRunway = () => {
+      const container = scrollTargetRef?.current;
+      cachedRunway = container
+        ? Math.max(container.offsetHeight - window.innerHeight, 0)
+        : 0;
+    };
+
+    const syncFromScroll = () => {
+      scrollRaf = 0;
+      const container = scrollTargetRef?.current;
+      if (!container || window.innerWidth >= 768) return;
+      const rect = container.getBoundingClientRect();
+      const runway = cachedRunway || Math.max(container.offsetHeight - window.innerHeight, 0);
+      const progress = runway > 0 ? clamp(-rect.top / runway, 0, 1) : 0;
+
+      // Dwell cleanly at Ring View (0..0.05), sweep across projects (1..last+1), pause briefly at end
+      let nextTurn = 0;
+      if (progress > 0.05) {
+        const span = clamp((progress - 0.05) / 0.89, 0, 1);
+        nextTurn = 1 + span * last;
+      }
+      if (Math.abs(nextTurn - target.current) > 0.002) {
+        snapRef.current = true;
+        to(nextTurn);
+      }
+    };
+
+    measureRunway();
+    if (isMobileScrollMode()) {
+      syncFromScroll();
+    }
+
     const onWheel = (event: WheelEvent) => {
+      if (isMobileScrollMode()) return;
       const next = target.current + event.deltaY / WHEEL_UNITS;
       if (next > 0 && next < last + 1) event.preventDefault();
       to(next);
@@ -282,6 +327,16 @@ export function WorksWheel({
         () => to(Math.round(target.current)),
         SETTLE,
       );
+    };
+
+    const onWindowScroll = () => {
+      if (!isMobileScrollMode() || scrollRaf) return;
+      scrollRaf = requestAnimationFrame(syncFromScroll);
+    };
+
+    const onWindowResize = () => {
+      measureRunway();
+      if (isMobileScrollMode()) syncFromScroll();
     };
 
     let touchStartX = 0;
@@ -344,6 +399,8 @@ export function WorksWheel({
     el.addEventListener("touchmove", onTouchMove, { passive: true });
     el.addEventListener("touchend", onTouchEnd, { passive: true });
     el.addEventListener("touchcancel", onTouchEnd, { passive: true });
+    window.addEventListener("scroll", onWindowScroll, { passive: true });
+    window.addEventListener("resize", onWindowResize, { passive: true });
 
     return () => {
       el.removeEventListener("wheel", onWheel);
@@ -351,9 +408,12 @@ export function WorksWheel({
       el.removeEventListener("touchmove", onTouchMove);
       el.removeEventListener("touchend", onTouchEnd);
       el.removeEventListener("touchcancel", onTouchEnd);
+      window.removeEventListener("scroll", onWindowScroll);
+      window.removeEventListener("resize", onWindowResize);
+      if (scrollRaf) cancelAnimationFrame(scrollRaf);
       window.clearTimeout(settling.current);
     };
-  }, [to, last]);
+  }, [to, last, scrollTargetRef]);
 
   const drag = React.useRef<number | null>(null);
   const dragStart = React.useRef<number | null>(null);
@@ -427,20 +487,21 @@ export function WorksWheel({
           {items.map((item, i) => {
             const isInternal = Boolean(item.href?.startsWith("/"));
             const cardBody = (
-              <span className="bg-muted shadow-foreground/12 relative block size-full overflow-hidden rounded-lg shadow-[0_18px_40px_-18px_var(--tw-shadow-color)]">
+              <span className="bg-muted shadow-foreground/12 relative block size-full overflow-hidden rounded-lg shadow-md md:shadow-[0_18px_40px_-18px_var(--tw-shadow-color)]">
                 <img
                   src={item.image}
                   alt={item.title}
                   draggable={false}
+                  decoding="async"
                   className={cn(
-                    "size-full transition-transform duration-300 group-hover:scale-105",
+                    "size-full transition-transform duration-300 md:group-hover:scale-105",
                     item.imageFit === "contain"
                       ? "object-contain p-3 sm:p-5"
                       : "object-cover",
                   )}
                 />
                 {action && item.href ? (
-                  <span className="bg-background/85 text-foreground border border-[#2f2c29]/80 pointer-events-none absolute right-2.5 bottom-2.5 sm:right-3 sm:bottom-3 hidden sm:flex translate-y-1 items-center gap-1 rounded-full px-2.5 py-1 text-[0.7rem] opacity-0 backdrop-blur-sm transition group-hover:translate-y-0 group-hover:opacity-100">
+                  <span className="bg-background/85 text-foreground border border-[#2f2c29]/80 pointer-events-none absolute right-2.5 bottom-2.5 sm:right-3 sm:bottom-3 hidden sm:flex translate-y-1 items-center gap-1 rounded-full px-2.5 py-1 text-[0.7rem] opacity-0 md:backdrop-blur-sm transition group-hover:translate-y-0 group-hover:opacity-100">
                     <svg
                       viewBox="0 0 12 12"
                       className="size-2.5"
@@ -467,7 +528,7 @@ export function WorksWheel({
               "aria-selected": i === active,
               draggable: false,
               onDragStart: (event: React.DragEvent) => event.preventDefault(),
-              className: "group absolute [backface-visibility:hidden]",
+              className: "group absolute [backface-visibility:hidden] will-change-transform",
               style: {
                 width: metrics.cardW,
                 height: metrics.cardH,

@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { motion, useReducedMotion } from "framer-motion";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
@@ -11,13 +11,11 @@ export interface FloatingPathsProps {
 }
 
 export function FloatingPaths({ position, className }: FloatingPathsProps) {
-  const prefersReduced = useReducedMotion();
-
-  // 20 full-canvas opposing S-curve ribbons per stream (SSR-safe deterministic layout)
+  // 14 opposing S-curve base ribbons; 6 alternating curves carry pure-CSS flow pulses
   const paths = React.useMemo(
     () =>
-      Array.from({ length: 20 }, (_, idx) => {
-        const k = idx - 9.5;
+      Array.from({ length: 14 }, (_, idx) => {
+        const k = idx * 1.4 - 9.1;
         const d =
           position >= 0
             ? `M -120 ${28 + k * 9.5} C 130 ${-24 + k * 11}, 330 ${256 + k * 10.5}, 820 ${208 + k * 9.5}`
@@ -25,12 +23,12 @@ export function FloatingPaths({ position, className }: FloatingPathsProps) {
         return {
           id: idx,
           d,
-          width: 0.45 + (idx % 4) * 0.14,
-          baseOpacity: 0.08 + ((idx * 3) % 10) * 0.014,
-          pulseOpacity: 0.34 + (idx % 4) * 0.08,
-          duration: 6 + (idx % 5) * 1.1,
-          delay: (idx % 4) * 0.45 + (position < 0 ? 0.25 : 0),
-          animatePulse: idx % 2 === 0,
+          width: 0.5 + (idx % 4) * 0.15,
+          baseOpacity: 0.08 + ((idx * 3) % 8) * 0.015,
+          pulseOpacity: 0.36 + (idx % 4) * 0.08,
+          duration: `${(5.4 + (idx % 5) * 0.9).toFixed(2)}s`,
+          delay: `${(-(idx * 0.75 + (position < 0 ? 0.4 : 0))).toFixed(2)}s`,
+          animatePulse: idx % 2 === 0 && idx < 12,
         };
       }),
     [position],
@@ -45,7 +43,7 @@ export function FloatingPaths({ position, className }: FloatingPathsProps) {
         fill="none"
       >
         <title>Background Paths</title>
-        {/* Continuous base ribbons keep full-frame structure balanced across Contact & Footer */}
+        {/* Static base structure cached once cleanly without per-frame stroke repaint */}
         {paths.map((path) => (
           <path
             key={`base-${path.id}`}
@@ -55,32 +53,28 @@ export function FloatingPaths({ position, className }: FloatingPathsProps) {
             strokeOpacity={path.baseOpacity}
           />
         ))}
-        {/* Smooth flowing energy beams travel cleanly along alternating ribbons */}
-        {!prefersReduced &&
-          paths
-            .filter((p) => p.animatePulse)
-            .map((path) => (
-              <motion.path
-                key={`pulse-${path.id}`}
-                d={path.d}
-                stroke="currentColor"
-                strokeWidth={path.width + 0.28}
-                strokeLinecap="round"
-                initial={{ pathLength: 0.34, pathOffset: 0, opacity: 0 }}
-                animate={{
-                  pathLength: 0.34,
-                  pathOffset: [0, 1],
-                  opacity: [0, path.pulseOpacity, path.pulseOpacity, 0],
-                }}
-                transition={{
-                  duration: path.duration,
-                  delay: path.delay,
-                  repeat: Number.POSITIVE_INFINITY,
-                  ease: "linear",
-                  times: [0, 0.15, 0.85, 1],
-                }}
-              />
-            ))}
+        {/* Lightweight native-CSS flowing beams (zero Framer Motion JS stroke loops) */}
+        {paths
+          .filter((p) => p.animatePulse)
+          .map((path) => (
+            <path
+              key={`pulse-${path.id}`}
+              d={path.d}
+              pathLength={100}
+              stroke="currentColor"
+              strokeWidth={path.width + 0.3}
+              strokeLinecap="round"
+              strokeDasharray="32 105"
+              className="animate-path-flow"
+              style={
+                {
+                  "--path-duration": path.duration,
+                  "--path-delay": path.delay,
+                  "--pulse-opacity": String(path.pulseOpacity),
+                } as React.CSSProperties
+              }
+            />
+          ))}
       </svg>
     </div>
   );
@@ -108,9 +102,25 @@ export function BackgroundPaths({
   children,
 }: BackgroundPathsProps) {
   const words = title.split(" ");
+  const containerRef = React.useRef<HTMLDivElement>(null);
+  const [inView, setInView] = React.useState(false);
+
+  // Pause CSS beam animations completely whenever Contact/Footer is offscreen
+  React.useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const observer = new IntersectionObserver(
+      ([entry]) => setInView(entry.isIntersecting),
+      { rootMargin: "150px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
 
   return (
     <div
+      ref={containerRef}
+      data-paused={!inView}
       className={cn(
         "relative w-full overflow-x-clip",
         backgroundOnly
@@ -119,7 +129,10 @@ export function BackgroundPaths({
         className,
       )}
     >
-      <div className="absolute inset-0 overflow-hidden pointer-events-none" aria-hidden="true">
+      <div
+        className="absolute inset-0 overflow-hidden pointer-events-none [contain:layout_paint_style]"
+        aria-hidden="true"
+      >
         <FloatingPaths position={1} className={pathClassName} />
         <FloatingPaths position={-1} className={pathClassName} />
         {backgroundOnly && (

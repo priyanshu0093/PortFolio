@@ -42,7 +42,7 @@ export default function Navbar() {
       <header
         className={`fixed top-0 left-0 right-0 z-40 transition-all duration-300 ${
           scrolled
-            ? "bg-[#08090A]/90 backdrop-blur-md py-3.5 sm:py-4 border-b border-[#2f2c29]/50 shadow-lg"
+            ? "bg-[#08090A]/95 md:bg-[#08090A]/90 md:backdrop-blur-md py-3.5 sm:py-4 border-b border-[#2f2c29]/50 shadow-lg"
             : "bg-transparent py-5 sm:py-6 lg:py-8"
         }`}
       >
@@ -93,7 +93,7 @@ export default function Navbar() {
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Open mobile navigation menu"
-              className="size-11 rounded-full bg-[#142337]/50 backdrop-blur-md border border-[#2f2c29] flex items-center justify-center text-sand active:scale-95 transition-transform"
+              className="size-11 rounded-full bg-[#142337]/90 border border-[#2f2c29] flex items-center justify-center text-sand active:scale-95 transition-transform"
             >
               <Menu className="size-5" />
             </button>

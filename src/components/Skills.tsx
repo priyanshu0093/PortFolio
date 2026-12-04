@@ -289,21 +289,67 @@ interface FloatingSkillPillProps {
   cardMouseRef: React.MutableRefObject<{ x: number; y: number } | null>;
   subscribe: (fn: () => void) => () => void;
   reduced: boolean | null;
+  finePointer: boolean;
 }
 
-/**
- * Interactive floating skill badge sharing cursor repulsion and idle float physics
- * with the hero icons, scoped efficiently per category card.
- */
-function FloatingSkillPill({
+function PillBadgeBody({
   skill,
   SkillIcon,
-  index,
-  cardIndex,
+  floatDuration,
+  floatDelay,
+  reduced,
+}: {
+  skill: string;
+  SkillIcon: IconComponent;
+  floatDuration: string;
+  floatDelay: string;
+  reduced: boolean | null;
+}) {
+  return (
+    <>
+      <span
+        className={cn(
+          "inline-flex shrink-0 items-center",
+          !reduced && "animate-float-micro",
+        )}
+        style={
+          {
+            "--float-duration": floatDuration,
+            "--float-delay": floatDelay,
+          } as React.CSSProperties
+        }
+      >
+        <SkillIcon className="size-3.5 shrink-0 text-coralRed/90" />
+      </span>
+      <span>{skill}</span>
+    </>
+  );
+}
+
+const pillClassName =
+  "inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-light text-sand/90 bg-[#08090A]/80 border border-[#2f2c29] hover:border-coralRed/60 hover:text-sand transition-colors";
+
+/**
+ * Desktop-only mouse repulsion chip; touch devices render a static outer <span>
+ * so mobile mounts zero per-pill Framer Motion spring loops.
+ */
+function DesktopInteractiveSkillPill({
+  skill,
+  SkillIcon,
+  floatDuration,
+  floatDelay,
   cardMouseRef,
   subscribe,
   reduced,
-}: FloatingSkillPillProps) {
+}: {
+  skill: string;
+  SkillIcon: IconComponent;
+  floatDuration: string;
+  floatDelay: string;
+  cardMouseRef: React.MutableRefObject<{ x: number; y: number } | null>;
+  subscribe: (fn: () => void) => () => void;
+  reduced: boolean | null;
+}) {
   const ref = React.useRef<HTMLSpanElement>(null);
   const x = useMotionValue(0);
   const y = useMotionValue(0);
@@ -333,7 +379,6 @@ function FloatingSkillPill({
       const dy = mouse.y - cy;
       const distance = Math.hypot(dx, dy);
 
-      // Gentle cursor repulsion capped so neighboring skill pills stay legible
       if (distance > 0 && distance < 110) {
         const angle = Math.atan2(dy, dx);
         const force = (1 - distance / 110) * 10;
@@ -346,31 +391,64 @@ function FloatingSkillPill({
     });
   }, [x, y, cardMouseRef, subscribe, reduced]);
 
-  const floatDuration = `${(3.6 + (((index * 3 + cardIndex) * 0.73) % 2.4)).toFixed(2)}s`;
-  const floatDelay = `${(-(((index + cardIndex) * 0.45) % 2.2)).toFixed(2)}s`;
-
   return (
     <motion.span
       ref={ref}
       style={{ x: springX, y: springY }}
-      className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 sm:py-1.5 rounded-lg text-xs sm:text-sm font-light text-sand/90 bg-[#08090A]/80 border border-[#2f2c29] hover:border-coralRed/60 hover:text-sand transition-colors"
+      className={pillClassName}
     >
-      <span
-        className={cn(
-          "inline-flex shrink-0 items-center",
-          !reduced && "animate-float-micro",
-        )}
-        style={
-          {
-            "--float-duration": floatDuration,
-            "--float-delay": floatDelay,
-          } as React.CSSProperties
-        }
-      >
-        <SkillIcon className="size-3.5 shrink-0 text-coralRed/90" />
-      </span>
-      <span>{skill}</span>
+      <PillBadgeBody
+        skill={skill}
+        SkillIcon={SkillIcon}
+        floatDuration={floatDuration}
+        floatDelay={floatDelay}
+        reduced={reduced}
+      />
     </motion.span>
+  );
+}
+
+/**
+ * Interactive floating skill badge sharing lightweight GPU float on mobile
+ * and pointer repulsion on desktop.
+ */
+function FloatingSkillPill({
+  skill,
+  SkillIcon,
+  index,
+  cardIndex,
+  cardMouseRef,
+  subscribe,
+  reduced,
+  finePointer,
+}: FloatingSkillPillProps) {
+  const floatDuration = `${(2.6 + (((index * 3 + cardIndex) * 0.45) % 1.5)).toFixed(2)}s`;
+  const floatDelay = `${(-(((index + cardIndex) * 0.4) % 2.0)).toFixed(2)}s`;
+
+  if (finePointer) {
+    return (
+      <DesktopInteractiveSkillPill
+        skill={skill}
+        SkillIcon={SkillIcon}
+        floatDuration={floatDuration}
+        floatDelay={floatDelay}
+        cardMouseRef={cardMouseRef}
+        subscribe={subscribe}
+        reduced={reduced}
+      />
+    );
+  }
+
+  return (
+    <span className={pillClassName}>
+      <PillBadgeBody
+        skill={skill}
+        SkillIcon={SkillIcon}
+        floatDuration={floatDuration}
+        floatDelay={floatDelay}
+        reduced={reduced}
+      />
+    </span>
   );
 }
 
@@ -378,20 +456,24 @@ interface AnimatedSkillCardProps {
   group: SkillGroup;
   idx: number;
   CategoryIcon: IconComponent;
+  finePointer: boolean;
 }
 
 /**
  * Category card with ambient floating background icons and shared per-card pointer listeners.
  */
-function AnimatedSkillCard({ group, idx, CategoryIcon }: AnimatedSkillCardProps) {
+function AnimatedSkillCard({
+  group,
+  idx,
+  CategoryIcon,
+  finePointer,
+}: AnimatedSkillCardProps) {
   const reduced = useReducedMotion();
   const cardMouseRef = React.useRef<{ x: number; y: number } | null>(null);
   const listenersRef = React.useRef<Set<() => void>>(new Set());
   const rafRef = React.useRef(0);
-  const finePointerRef = React.useRef(false);
 
   React.useEffect(() => {
-    finePointerRef.current = window.matchMedia("(pointer: fine)").matches;
     return () => {
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
     };
@@ -413,7 +495,7 @@ function AnimatedSkillCard({ group, idx, CategoryIcon }: AnimatedSkillCardProps)
   }, []);
 
   const handleMouseMove = (event: React.MouseEvent<HTMLDivElement>) => {
-    if (!finePointerRef.current || reduced) return;
+    if (!finePointer || reduced) return;
     cardMouseRef.current = { x: event.clientX, y: event.clientY };
     notify();
   };
@@ -460,7 +542,17 @@ function AnimatedSkillCard({ group, idx, CategoryIcon }: AnimatedSkillCardProps)
             </div>
 
             <div className="grid size-10 shrink-0 place-content-center rounded-full border border-white/15 bg-[#08090A]/80 text-coralRed/90 transition-colors group-hover:border-coralRed/50">
-              <CategoryIcon className="size-4.5" />
+              <span
+                className={cn("inline-flex", !reduced && "animate-float-micro")}
+                style={
+                  {
+                    "--float-duration": `${(3.1 + idx * 0.25).toFixed(2)}s`,
+                    "--float-delay": `${(-idx * 0.4).toFixed(2)}s`,
+                  } as React.CSSProperties
+                }
+              >
+                <CategoryIcon className="size-4.5" />
+              </span>
             </div>
           </div>
 
@@ -478,6 +570,7 @@ function AnimatedSkillCard({ group, idx, CategoryIcon }: AnimatedSkillCardProps)
                   cardMouseRef={cardMouseRef}
                   subscribe={subscribe}
                   reduced={reduced}
+                  finePointer={finePointer}
                 />
               );
             })}
@@ -487,13 +580,23 @@ function AnimatedSkillCard({ group, idx, CategoryIcon }: AnimatedSkillCardProps)
         {/* Footer Preview Icons & Skill Count */}
         <div className="relative z-10 mt-6 pt-3 border-t border-white/10 flex items-center justify-between gap-3">
           <div className="flex gap-2">
-            {previewIcons.map(({ skill, Icon }) => (
+            {previewIcons.map(({ skill, Icon }, pIdx) => (
               <span
                 key={skill}
                 title={skill}
-                className="grid size-7 place-content-center rounded-full border border-white/15 bg-[#0b1320] text-sand shadow-[rgba(0,0,0,0.6)_0px_8px_10px_-4px]"
+                className="grid size-7 place-content-center rounded-full border border-white/15 bg-[#0b1320] text-sand shadow-sm md:shadow-[rgba(0,0,0,0.6)_0px_8px_10px_-4px]"
               >
-                <Icon className="size-3.5 text-coralRed/90" />
+                <span
+                  className={cn("inline-flex", !reduced && "animate-float-micro")}
+                  style={
+                    {
+                      "--float-duration": `${(2.8 + pIdx * 0.35).toFixed(2)}s`,
+                      "--float-delay": `${(-pIdx * 0.5).toFixed(2)}s`,
+                    } as React.CSSProperties
+                  }
+                >
+                  <Icon className="size-3.5 text-coralRed/90" />
+                </span>
               </span>
             ))}
           </div>
@@ -507,6 +610,32 @@ function AnimatedSkillCard({ group, idx, CategoryIcon }: AnimatedSkillCardProps)
 }
 
 export default function Skills() {
+  const matrixRef = React.useRef<HTMLDivElement>(null);
+  const [finePointer, setFinePointer] = React.useState(false);
+  const [matrixInView, setMatrixInView] = React.useState(false);
+
+  React.useEffect(() => {
+    const mq = window.matchMedia("(pointer: fine)");
+    const sync = () => setFinePointer(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+
+  React.useEffect(() => {
+    const el = matrixRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") {
+      setMatrixInView(true);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => setMatrixInView(entries[0]?.isIntersecting ?? false),
+      { rootMargin: "150px 0px" },
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <section
       id="skills"
@@ -521,9 +650,11 @@ export default function Skills() {
         icons={FLOATING_SKILL_ICONS}
       />
 
-      {/* Categorized Full Stack Skills with Interactive Floating Animations across all 6 cards */}
+      {/* Categorized Full Stack Skills with Spotlight GlowCard Hover Effect across all 6 cards */}
       <div
+        ref={matrixRef}
         id="skills-matrix"
+        data-paused={matrixInView ? "false" : "true"}
         className="site-container pb-16 sm:pb-24 lg:pb-32 pt-6 sm:pt-10"
       >
         <motion.div
@@ -541,6 +672,7 @@ export default function Skills() {
                 group={group}
                 idx={idx}
                 CategoryIcon={CategoryIcon}
+                finePointer={finePointer}
               />
             );
           })}

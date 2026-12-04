@@ -1,18 +1,29 @@
 "use client";
 
-import { useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
-import { motion, useScroll, useTransform } from "framer-motion";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
 import { PERSONAL_INFO } from "@/data/portfolio";
 
 export default function Hero() {
   const containerRef = useRef<HTMLDivElement>(null);
+  const reduced = useReducedMotion();
+  const [enableParallax, setEnableParallax] = useState(false);
+
+  useEffect(() => {
+    const query = window.matchMedia("(min-width: 768px) and (pointer: fine)");
+    const update = () => setEnableParallax(query.matches && !reduced);
+    update();
+    query.addEventListener("change", update);
+    return () => query.removeEventListener("change", update);
+  }, [reduced]);
+
   const { scrollYProgress } = useScroll({
     target: containerRef,
     offset: ["start start", "end start"],
   });
 
-  // Parallax effects
+  // Parallax effects active on desktop only so mobile scrolling stays locked at 60fps
   const imageY = useTransform(scrollYProgress, [0, 1], ["0%", "10%"]);
   const imageScale = useTransform(scrollYProgress, [0, 1], [1, 1.04]);
   const textY = useTransform(scrollYProgress, [0, 1], ["0%", "20%"]);
@@ -24,17 +35,17 @@ export default function Hero() {
       id="hero"
       className="relative min-h-[100svh] w-full max-w-full flex flex-col justify-between overflow-x-clip bg-[#08090A]"
     >
-      {/* Background Image Container with Cinematic Parallax */}
+      {/* Background Image Container */}
       <motion.div
-        style={{ y: imageY, scale: imageScale }}
-        className="absolute inset-0 z-0 will-change-transform"
+        style={enableParallax ? { y: imageY, scale: imageScale } : undefined}
+        className="absolute inset-0 z-0 md:will-change-transform"
       >
         <Image
           src="/images/hero/hero-bg.jpg"
           alt="Priyanshu Kumawat — Sunset silhouette on hilltop with motorcycle"
           fill
           priority
-          quality={95}
+          quality={85}
           sizes="100vw"
           className="object-cover object-[44%_center] md:object-center select-none pointer-events-none"
         />
@@ -48,7 +59,7 @@ export default function Hero() {
 
       {/* Hero Content Overlay with explicit safe side margins */}
       <motion.div
-        style={{ y: textY, opacity: textOpacity }}
+        style={enableParallax ? { y: textY, opacity: textOpacity } : undefined}
         className="site-container relative z-10 flex flex-col justify-start pt-24 sm:pt-36 lg:pt-40 2xl:pt-48 pb-12 px-6 sm:px-8 md:px-12 pointer-events-none max-w-full"
       >
         <div className="flex flex-col max-w-xl w-full text-left pointer-events-auto">
@@ -94,7 +105,7 @@ export default function Hero() {
             transition={{ duration: 0.35, delay: 0.22, ease: [0.16, 1, 0.3, 1] }}
             className="mt-4 sm:mt-6 flex items-center gap-2.5 drop-shadow-md max-w-full"
           >
-            <span className="inline-block size-2 rounded-full bg-coralRed animate-pulse shadow-[0_0_8px_#e97f61] shrink-0" />
+            <span className="inline-block size-2 rounded-full bg-coralRed md:animate-pulse shadow-[0_0_8px_#e97f61] shrink-0" />
             <div className="font-sans text-xs uppercase tracking-wider text-coralRed font-semibold flex flex-wrap items-center gap-x-2 gap-y-0.5">
               <span>{PERSONAL_INFO.role}</span>
               <span className="text-coralRed/50">•</span>

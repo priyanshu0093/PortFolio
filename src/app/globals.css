@@ -105,10 +105,13 @@ body {
 
 @keyframes agy-float-badge {
   0%, 100% {
-    transform: translate3d(0, 0, 0);
+    transform: translate3d(-3px, 2px, 0);
   }
-  50% {
-    transform: translate3d(0, -6px, 0);
+  33% {
+    transform: translate3d(4px, -10px, 0);
+  }
+  66% {
+    transform: translate3d(-4px, -4px, 0);
   }
 }
 
@@ -117,25 +120,52 @@ body {
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -2.5px, 0);
+    transform: translate3d(1.5px, -4.5px, 0);
+  }
+}
+
+@keyframes agy-path-flow {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0;
+  }
+  15%, 85% {
+    opacity: var(--pulse-opacity, 0.42);
+  }
+  100% {
+    stroke-dashoffset: -102;
+    opacity: 0;
   }
 }
 
 .animate-float-badge {
-  animation: agy-float-badge var(--float-duration, 6s) ease-in-out infinite;
+  animation: agy-float-badge var(--float-duration, 4.4s) ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
   will-change: transform;
 }
 
 .animate-float-micro {
-  animation: agy-float-micro var(--float-duration, 4s) ease-in-out infinite;
+  animation: agy-float-micro var(--float-duration, 3.2s) ease-in-out infinite;
   animation-delay: var(--float-delay, 0s);
   will-change: transform;
 }
 
+.animate-path-flow {
+  animation: agy-path-flow var(--path-duration, 7s) linear infinite;
+  animation-delay: var(--path-delay, 0s);
+}
+
+/* Pause GPU animations automatically whenever scrolled outside viewport */
+[data-paused="true"] .animate-float-badge,
+[data-paused="true"] .animate-float-micro,
+[data-paused="true"] .animate-path-flow {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-float-badge,
-  .animate-float-micro {
+  .animate-float-micro,
+  .animate-path-flow {
     animation: none;
   }
 }
@@ -184,7 +214,14 @@ body {
   }
 }
 
-/* Interactive cursor spotlight border glow used by GlowCard */
+/* Interactive cursor spotlight border glow used by GlowCard (desktop fine pointer only) */
+@media (hover: none), (pointer: coarse) {
+  [data-glow]::before,
+  [data-glow]::after {
+    display: none;
+  }
+}
+
 [data-glow] {
   --border-size: calc(var(--border, 1.5) * 1px);
   --spotlight-size: calc(var(--size, 220) * 1px);
@@ -234,5 +271,20 @@ body {
   inset: 0;
   border-radius: calc(var(--radius, 20) * 1px);
   pointer-events: none;
+}
+
+@media (hover: none), (pointer: coarse) {
+  [data-glow]::before,
+  [data-glow]::after {
+    display: none;
+  }
+}
+
+/* Disable pointer-driven radial glow masks on touch/coarse screens for mobile scroll FPS */
+@media (hover: none), (pointer: coarse) {
+  [data-glow]::before,
+  [data-glow]::after {
+    display: none;
+  }
 }
 

@@ -117,15 +117,15 @@ function CardFace({ project, index, total, dimOpacity }: CardFaceProps) {
   const totalCode = String(total).padStart(2, "0");
 
   return (
-    <div className="relative h-full w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-[#2f2c29]/80 bg-[#0c1726] shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)]">
-      {/* Edge-to-edge artwork pre-decoded synchronously to prevent mid-scroll frame hitches */}
+    <div className="relative h-full w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-[#2f2c29]/80 bg-[#0c1726] shadow-lg sm:shadow-[0_30px_90px_-20px_rgba(0,0,0,0.85)]">
+      {/* Edge-to-edge artwork */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={project.image}
         alt={`${project.name} — ${project.summary}`}
-        loading="eager"
-        decoding="sync"
-        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out group-hover/card:scale-[1.03]"
+        loading="lazy"
+        decoding="async"
+        className="absolute inset-0 h-full w-full object-cover object-center transition-transform duration-500 ease-out md:group-hover/card:scale-[1.03]"
       />
 
       {/* Editorial scrims keeping image clear at top-right & text razor-sharp over image */}
