@@ -189,4 +189,36 @@ export const PROJECTS: ProjectItem[] = [
     githubUrl: "https://github.com/priyanshu0093/jarvis",
     accentColor: "#e97f61",
   },
+  {
+    id: "windy",
+    number: "08",
+    title: "Windy",
+    category: "Weather Intelligence Platform",
+    year: "2026",
+    stack: [
+      "React",
+      "Vite",
+      "Zustand",
+      "React Query",
+      "Open-Meteo API",
+      "Leaflet",
+      "COBE",
+      "Netlify",
+    ],
+    headline:
+      "Real-time weather updates, 3D global temperature explorer, AQI insights, and personalized forecasts.",
+    description:
+      "A full-stack weather platform that provides real-time weather updates, accurate forecasts, air quality insights, and interactive global weather exploration. It combines location intelligence, personalized preferences, and weather analytics to deliver a seamless experience.",
+    features: [
+      "Global Location Search: Discover cities, villages, tehsils, and districts with GPS-based location detection.",
+      "Live Weather Intelligence: Access real-time weather, 24-hour forecasts, 7-day outlooks, and 46-day calendar data.",
+      "Interactive Weather Explorer: Explore global temperatures using a 3D globe and interactive map.",
+      "Air Quality & Alerts: Monitor AQI, pollutants, rain predictions, and severe weather alerts.",
+      "Personalized Experience: Save home locations and preferences with bilingual support and light/dark themes.",
+    ],
+    metrics: { label: "Live Deployment", value: "Netlify Live" },
+    image: "/images/projects/windy-weather.jpg",
+    liveUrl: "https://comfy-bunny-aec4e9.netlify.app/",
+    accentColor: "#e97f61",
+  },
 ];

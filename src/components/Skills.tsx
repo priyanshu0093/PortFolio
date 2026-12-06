@@ -158,6 +158,19 @@ const IconVercel = (props: React.SVGProps<SVGSVGElement>) => (
   </svg>
 );
 
+const IconPython = (props: React.SVGProps<SVGSVGElement>) => (
+  <svg {...props} viewBox="0 0 24 24" fill="none">
+    <path
+      d="M11.9 2.5c-4.4 0-4.1 1.9-4.1 1.9v2h4.2v.6H6.1S3 6.6 3 11s2.7 4.2 2.7 4.2h1.6v-2.1s-.1-2.7 2.6-2.7h4.2s2.4 0 2.4-2.3V4.8s.4-2.3-4.6-2.3Zm-2.2 1.4a.8.8 0 1 1 0 1.6.8.8 0 0 1 0-1.6Z"
+      fill="#3776AB"
+    />
+    <path
+      d="M12.1 21.5c4.4 0 4.1-1.9 4.1-1.9v-2H12v-.6h5.9s3.1.4 3.1-4-2.7-4.2-2.7-4.2h-1.6v2.1s.1 2.7-2.6 2.7H9.9s-2.4 0-2.4 2.3v3.3s-.4 2.3 4.6 2.3Zm2.2-1.4a.8.8 0 1 1 0-1.6.8.8 0 0 1 0 1.6Z"
+      fill="#FFD43B"
+    />
+  </svg>
+);
+
 const IconCpp = (props: React.SVGProps<SVGSVGElement>) => (
   <svg {...props} viewBox="0 0 24 24" fill="none">
     <path d="M12 2.2 20.5 7v10L12 21.8 3.5 17V7L12 2.2Z" fill="#00599C" />
@@ -241,6 +254,7 @@ const CATEGORY_ICONS: Record<string, IconComponent> = {
 const SKILL_ICON_MAP: Record<string, IconComponent> = {
   "JavaScript (ES6+)": IconJavaScript,
   TypeScript: IconTypeScript,
+  Python: IconPython,
   "C++": IconCpp,
   C: Terminal,
   SQL: Database,

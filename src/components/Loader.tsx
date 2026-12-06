@@ -7,41 +7,53 @@ interface LoaderProps {
   onComplete?: () => void;
 }
 
+// Tracks cold load / full browser reload while skipping internal Next.js <Link> hops
+let hasPlayedSplash = false;
+
 export default function Loader({ onComplete }: LoaderProps) {
   const [progress, setProgress] = useState(0);
-  const [isFinished, setIsFinished] = useState(false);
+  const [isFinished, setIsFinished] = useState(() => hasPlayedSplash);
 
   useEffect(() => {
-    // Check if loader has already run in this session
-    if (typeof window !== "undefined" && sessionStorage.getItem("portfolio_loaded")) {
-      setIsFinished(true);
+    if (hasPlayedSplash) {
       onComplete?.();
       return;
     }
 
-    const duration = 260; // Instant-feel sub-0.3s splash sequence
+    const prefersReduced =
+      typeof window !== "undefined" &&
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const duration = prefersReduced ? 200 : 1650;
+    const holdAtCompleteMs = prefersReduced ? 0 : 180;
     const startTime = performance.now();
+    let animId = 0;
+    let holdTimer: ReturnType<typeof setTimeout> | undefined;
 
     const update = (now: number) => {
       const elapsed = now - startTime;
       const ratio = Math.min(elapsed / duration, 1);
-      const ease = 1 - Math.pow(1 - ratio, 2.5);
+      const ease = 1 - Math.pow(1 - ratio, 2.2);
       const current = Math.floor(ease * 100);
 
       setProgress(current);
 
       if (ratio < 1) {
-        requestAnimationFrame(update);
+        animId = requestAnimationFrame(update);
       } else {
         setProgress(100);
-        setIsFinished(true);
-        sessionStorage.setItem("portfolio_loaded", "true");
-        onComplete?.();
+        holdTimer = setTimeout(() => {
+          hasPlayedSplash = true;
+          setIsFinished(true);
+          onComplete?.();
+        }, holdAtCompleteMs);
       }
     };
 
-    const animId = requestAnimationFrame(update);
-    return () => cancelAnimationFrame(animId);
+    animId = requestAnimationFrame(update);
+    return () => {
+      cancelAnimationFrame(animId);
+      if (holdTimer) clearTimeout(holdTimer);
+    };
   }, [onComplete]);
 
   return (
@@ -54,7 +66,7 @@ export default function Loader({ onComplete }: LoaderProps) {
           initial={{ opacity: 1 }}
           exit={{
             opacity: 0,
-            transition: { duration: 0.15, ease: [0.16, 1, 0.3, 1] },
+            transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
           }}
           className="fixed inset-0 z-50 overflow-hidden bg-[#08090A] pointer-events-none"
         >

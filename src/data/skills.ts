@@ -8,7 +8,7 @@ export const SKILL_GROUPS: SkillGroup[] = [
   {
     category: "Languages",
     subtitle: "Core syntax & type systems",
-    skills: ["JavaScript (ES6+)", "TypeScript", "C++", "C", "SQL"],
+    skills: ["JavaScript (ES6+)", "TypeScript", "Python", "C++", "C", "SQL"],
   },
   {
     category: "Frontend",
